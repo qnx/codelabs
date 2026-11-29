@@ -177,7 +177,7 @@ OVMF extends PCR 4 three times before it starts the IFS:
    certificate table
 
 Each extend is `PCR = SHA256(PCR || digest)`, starting from 32 zero bytes. The Witness host
-package has the Authenticode hash (`witness/pe.py`); the rest is five lines:
+package has the Authenticode hash (`witness/pe.py`); the rest is a few lines:
 
 ```bash
 cd ~/witness/host

@@ -16,14 +16,16 @@ feedback_link: https://github.com/qnx/codelabs/issues
 Duration: 2:00
 
 A TPM (Trusted Platform Module) records what a machine booted. UEFI firmware hashes each boot
-application into a TPM register, a PCR, before it runs it. On a QNX target booted through UEFI, the
+application into a TPM register called a PCR (Platform Configuration Register, one of the TPM's 24
+hash registers), before it runs it. On a QNX target booted through UEFI, the
 boot application is the QNX image filesystem (IFS): kernel, startup code and boot script.
 
 In this codelab you will:
 
 - build a QNX 8.0 image that boots through UEFI on QEMU,
 - fix the one setting that stops current OVMF firmware from loading it,
-- attach a software TPM (swtpm) on the standard TIS interface,
+- attach a software TPM (swtpm) on the standard TIS interface (TPM Interface Specification: the
+  register window and interrupt a discrete TPM chip exposes),
 - read PCR 4 from QNX through a small TPM resource manager,
 - compute the same PCR 4 on your host from `ifs.bin`, and see them match.
 
@@ -32,11 +34,14 @@ PCR 4 changes. This is the first link of measured boot.
 
 ### What you need
 - A Linux x86_64 host with the QNX SDP 8.0 installed (QNX Everywhere licence) and `qnxsdp-env.sh`
+  (the installer's default path is `~/qnx800`)
 - `qemu-system-x86_64` (tested with 10.2.1), `swtpm` (0.10.1), OVMF (`ovmf` package, 2025.11)
-- `git`, `make`, and Python 3.10+ with `uv`
+- `git`, `make`, and Python 3.10+ with `uv` (`curl -LsSf https://astral.sh/uv/install.sh | sh`,
+  then open a new shell)
 - An SSH key `~/.ssh/id_ed25519` (`ssh-keygen -t ed25519`); the image accepts it for root
 
-Every command below was run as written, from a fresh clone, on 2026-11-27, the last step included:
+Every command below was run from a fresh clone on 2026-11-27, with `-cpu max` in place of
+`-enable-kvm -cpu host` on the QEMU line (no KVM on that host, see the note below), the last step included:
 the PCR 4 that QNX read from the TPM equalled the host's prediction, and after the boot script
 changed both moved to the same new value
 ([run log](https://github.com/shiran-yu/witness-qnx/blob/main/docs/evidence/codelab-run.log)).
@@ -44,8 +49,10 @@ changed both moved to the same new value
 ## Get the code and build the TPM driver
 Duration: 5:00
 
-The TPM driver `dev-tpm-tis` is a QNX resource manager: it maps the TPM's TIS registers at
-`0xFED40000`, attaches its interrupt, and serves `/dev/tpm0`. A client writes one TPM command and
+The TPM driver `dev-tpm-tis` is a QNX resource manager: a user-space process that registers a path in
+the QNX namespace and answers `open`/`read`/`write` on it, the way a Linux driver answers through
+`/dev`, with no kernel code. It maps the TPM's TIS registers at `0xFED40000`, attaches its interrupt,
+and serves `/dev/tpm0`. A client writes one TPM command and
 reads one response.
 
 ```bash
@@ -101,6 +108,8 @@ EOF
 mkqnximage --build
 ```
 
+`-i 5` is the `tpm-tis` interrupt line (IRQ 5); without `-i` the driver polls instead.
+
 ## Boot with a software TPM
 Duration: 5:00
 
@@ -116,8 +125,13 @@ qemu-system-x86_64 -enable-kvm -cpu host -m 1G -nographic \
   -drive file=output/disk-qemu,format=raw,if=ide \
   -chardev socket,id=chrtpm,path=tpm.sock -tpmdev emulator,id=tpm0,chardev=chrtpm \
   -device tpm-tis,tpmdev=tpm0 \
-  -netdev user,id=net0,hostfwd=tcp::10022-:22 -device virtio-net-pci,netdev=net0
+  -netdev user,id=net0,hostfwd=tcp:127.0.0.1:10022-:22 -device virtio-net-pci,netdev=net0
 ```
+
+QEMU owns this terminal as the guest console, so run every `ssh` command below from a second terminal
+(`Ctrl-a x` in this one quits QEMU). The firmware paths above are Ubuntu's; on Fedora they are
+`/usr/share/edk2/ovmf/OVMF_CODE.fd` and `OVMF_VARS.fd`, on Arch `/usr/share/edk2/x64/OVMF_CODE.4m.fd`
+and `OVMF_VARS.4m.fd`.
 
 If QEMU says "Could not access KVM kernel module: Permission denied", add yourself to the `kvm` group
 and log in again, or replace `-enable-kvm -cpu host` with `-cpu max` so QEMU emulates the CPU (slower,
@@ -146,10 +160,12 @@ Duration: 5:00
 | `00000001 000b 03 100000` | one selection: SHA-256, 3 bytes of bitmap, bit 4 set |
 
 ```bash
-ssh -p 10022 root@127.0.0.1 /proc/boot/tpm-raw 8001000000140000017e00000001000b03100000
+ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
+  -p 10022 root@127.0.0.1 /proc/boot/tpm-raw 8001000000140000017e00000001000b03100000
 ```
 
-The last 32 bytes of the response are PCR 4.
+The last 32 bytes of the response are PCR 4. The two `-o` options matter at the last step: the rebuilt
+image has a new host key, and without them ssh stops with "Host key verification failed".
 
 ## Predict PCR 4 on the host
 Duration: 8:00
@@ -177,15 +193,24 @@ print(pcr.hex())
 EOF
 ```
 
-Compare it with the value from the target. They match.
+Compare it with the value from the target: they match. If they differ, you hashed a file the firmware
+did not load: rebuild with `mkqnximage --build`, boot that image, and hash `output/ifs.bin` again; if
+it still differs, `local/snippets/definitions.zz_tpm` was missing at build time.
 
 ## Change the boot script, watch PCR 4 change
 Duration: 3:00
 
-Add one line to `local/snippets/ifs_start.tpm`, quit QEMU (`Ctrl-a x`), run `mkqnximage --build`
-again, start swtpm again (it exits when QEMU does; `tpmstate` keeps the TPM), start QEMU with the same
-command, and read PCR 4 again. The prediction and the TPM both change, and still match each other: the firmware
-measured the new IFS. A device whose PCR 4 does not match your build is not running your IFS.
+From the image directory, in a shell where `qnxsdp-env.sh` is sourced, add one line to the IFS script:
+
+```bash
+cd ~/tpm-lab/vm
+echo '    display_msg "---> boot script changed"' >> local/snippets/ifs_start.tpm
+```
+
+Quit QEMU (`Ctrl-a x`), run `mkqnximage --build` again, and start QEMU with the same command (swtpm
+keeps running between boots, and `tpmstate` keeps the TPM), and read PCR 4 again. Then run the host
+prediction again, from `~/witness/host`, on the rebuilt `~/tpm-lab/vm/output/ifs.bin`: the prediction
+and the TPM both change, and still match each other, so the firmware measured the new IFS. A device whose PCR 4 does not match your build is not running your IFS.
 
 ## Where to go next
 Duration: 1:00

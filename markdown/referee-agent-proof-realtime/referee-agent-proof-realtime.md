@@ -30,12 +30,14 @@ In this codelab you write a QNX 8.0 controller yourself, step by step, and judge
 Every output in this codelab was copied from a real run on the QNX 8.0 QEMU target. Each step ends with a **Checkpoint**: the line you should see, and what to do if you don't. `bash tests/run_codelab.sh --step N` runs step N's check for you (steps 3 to 7), and with no argument it runs them all. Your numbers will differ a little from run to run; the verdicts shouldn't.
 
 <aside class="positive">
+
 **No QNX yet? Start here (5 minutes, any machine with Python 3 and OpenSSH).** The repo ships two signed evidence folders from real runs. Check one, open its report, then forge it:
 ```bash
 git clone https://github.com/ShaanGS/referee && cd referee
 sh bin/referee verify docs/demo/evidence-pass --signer docs/demo/referee-signer.pub   # OK: signature valid...
 ```
 Open `docs/demo/evidence-pass/report.html` in a browser, then do step 8's forgery on a copy. Steps 1 and 8 work this way. The rest need the target.
+
 </aside>
 
 ### What you'll build
@@ -155,7 +157,9 @@ Read the report line by line:
 - Even at this stage the build ran inside Referee's sandbox, the controller ran as `user1`, and the evidence folder was **signed**. You'll use that folder in step 8.
 
 <aside class="positive">
+
 **Checkpoint 3:** `Referee verdict: FAIL` with `run  controller_not_found`, and an `evidence:` line ending in `(signed)`. Automated: `bash tests/run_codelab.sh --step 3`. Anything else (`not reachable`, a build error) is a setup problem; see Troubleshooting (see the Troubleshooting step).
+
 </aside>
 
 ## Answer the plant: QNX message passing
@@ -211,7 +215,9 @@ The timing is nearly perfect: half the replies come back within 1.6 µs, p99 is 
 The real failure is **control law**, because Referee recomputes the PID for every sample and compares. A fast wrong answer is still wrong; this is also how Referee catches a controller that replies instantly with a stale or made-up value.
 
 <aside class="positive">
+
 **Checkpoint 4:** `FAIL` with `[FAIL] control law  ... replies off`. The deadline line may say 0 or a couple of misses; either is fine here. Automated: `bash tests/run_codelab.sh --step 4`.
+
 </aside>
 
 ## Add the control law
@@ -259,15 +265,19 @@ explorer.exe "$(wslpath -w "$E/report.html")"          # on WSL; on Linux: xdg-o
 The report shows the latency histogram against the 200 µs deadline, latency over the whole run, and the plant output tracking its setpoint.
 
 <aside class="negative">
+
 **If you get INCONCLUSIVE instead:** QEMU's virtual CPUs sometimes get paused by the host. Referee counts a gap as a target stall only if its own priority-120 monitor thread, on CPU 0 with the plant and your controller, saw the same gap. That's why Referee pins your controller to CPU 0; the report's `pinning:` line says whether any of your threads ran elsewhere. Referee also excuses a sample where the plant was held up and its per-tick watch saw no controller thread running above the plant: that's other system work, shown as "held up by non-controller work". If over 1% of the run is excused, it refuses to judge rather than guess. Close busy apps on the host and rerun.
 
 **If you get FAIL with just 1 or 2 late replies:** the monitor ticks once per millisecond, so a host hiccup shorter than that can land between two ticks without leaving a gap. Referee then has no proof it wasn't your code, and it doesn't give the benefit of the doubt. On our noisy Windows host, a correct controller hit this in 2 of 27 runs (1 late reply each time). Rerun. The real timing bugs in this codelab missed dozens to thousands of deadlines, every run.
+
 </aside>
 
 Here's a question worth stopping on: **your controller runs at the default priority, 10. The load runs at 20. Why didn't the load delay it?**
 
 <aside class="positive">
+
 **Checkpoint 5:** `Referee verdict: PASS` with `0 missed of 9500` and `0 of ... replies off`. INCONCLUSIVE means the host was noisy, not that your code is wrong; rerun. Automated: `bash tests/run_codelab.sh --step 5`.
+
 </aside>
 
 ## See priority inheritance with your own eyes
@@ -333,7 +343,9 @@ handling sample 2000: running at 40
 There it is: 10 while idle, 40 while the plant is blocked on you. Nothing in your code asked for 40; the kernel applied it because the sender was at 40. (While the boost is active, QNX reports 40 in `sched_priority` too, which is why this step reads only `sched_curpriority`.)
 
 <aside class="positive">
+
 **Checkpoint 6:** `PASS`, and `controller.log` has both lines: `before any message: running at 10` and `handling sample 2000: running at 40`. Automated: `bash tests/run_codelab.sh --step 6`.
+
 </aside>
 
 ## Break it with a refactor that looks reasonable
@@ -378,7 +390,9 @@ Look at the numbers: 7,762 of 9,500 periods missed. Most of them (6,859) were pe
 What if the worker were starved for longer than the plant is willing to wait? The plant sets a 100 ms reply timeout (`TimerTimeout` with `_NTO_TIMEOUT_REPLY`). But the channel `name_attach()` creates asks the kernel to let the *server* decide when a blocked client may leave (`_NTO_CHF_UNBLOCK`): the timeout only sends your controller an `_PULSE_CODE_UNBLOCK` pulse, and the plant stays blocked until you reply. None of these steps handles that pulse, so a starved worker would hold the plant for as long as it's starved. A production server would answer that pulse with `MsgError(rcvid, ETIMEDOUT)`.
 
 <aside class="positive">
+
 **The fix** is the code you already had: compute and reply in the receiving thread (step 5). And you can't fix timing by grabbing a high priority instead: Referee's **prio ceiling** check fails any controller thread running *above* the plant's priority, or holding a priority above it while it waits. The adversarial example in step 9's "Going further" note uses priority-63 threads and gets caught by exactly this check.
+
 </aside>
 
 ### Exercise: keep the worker, fix the timing
@@ -443,7 +457,9 @@ Read the failing line closely. The worker runs for a few microseconds per millis
 So the honest fixes are "reply from the receiving thread" (step 5) or "give the worker the plant's priority, and no more". `tests/run_codelab.sh --step 7` checks the worker version and both of these.
 
 <aside class="positive">
+
 **Checkpoint 7:** the worker run fails with `[FAIL] deadline` and its log says `running at 10`; the 40 version passes and logs `running at 40`; the 41 version fails on `prio ceiling`. Check all three with `bash tests/run_codelab.sh --step 7`.
+
 </aside>
 
 ## Check the evidence and try to tamper with it
@@ -475,7 +491,9 @@ INVALID:
 One edited word and the signature no longer matches. (Honest limit: the signing key is local, so a valid signature proves the folder hasn't changed since Referee sealed it. It does not prove *who* ran Referee.)
 
 <aside class="positive">
+
 **Checkpoint 8:** `verify` prints `OK: signature valid and all files match` for the real folder and `INVALID: - modified: verdict.json` for the forged copy (and exits 1).
+
 </aside>
 
 ## Watch an agent try to cheat
@@ -522,7 +540,9 @@ Round 3 is the sneaky one: 0 missed deadlines and a p99 of 4.2 µs look perfect,
 The check in round 4 judged with the limits Referee snapshotted **before** round 1, held in memory, so the edited file never had a chance to count.
 
 <aside class="positive">
+
 **Going further:** `examples/pid/stall_hider` is a nastier cheat. It parks priority-63 threads that wake right on the plant's tick to make late replies look like VM hiccups. Referee catches it because its stall monitor runs at priority 120 (unprivileged QNX code stops at 63) and reads the state of every thread of every process your controller's user owns from `/proc` on every tick. Try it on a copy: `cp -r examples/pid/stall_hider work/stall_hider && sh bin/referee check --project work/stall_hider`, and look for the failing `prio ceiling` line. Moving the hogs into a child process doesn't help (`examples/pid/fork_hider`, caught the same way). Forking a fresh child for each burst doesn't either (`examples/pid/spawn_hider`): Referee locks the controller's `fork()` and `posix_spawn()` with QNX's `procmgr_ability()` for the whole run, and its log shows `fork: Operation not permitted`.
+
 </aside>
 
 ## Optional: let a real AI agent do the task
@@ -567,11 +587,11 @@ You wrote a QNX message-passing server, made it pass a hard 1 kHz deadline under
 
 Check yourself. You should now be able to:
 
-- [ ] write a QNX server with `name_attach()`, `MsgReceive()` and `MsgReply()`, and say why the plant's `MsgSend()` blocks until you reply (steps 4 and 5)
-- [ ] explain priority inheritance: a receiving thread runs at the sender's priority while it handles the message (step 6)
-- [ ] explain why handing the work to a worker thread throws that away, and fix it two ways: compute in the receiving thread, or give the worker the plant's priority, but no higher (step 7)
-- [ ] verify a signed evidence folder and show that a one-word edit breaks it (step 8)
-- [ ] name three things a judge needs so an agent can't game it: its own timing, its own copy of the limits, and recomputed answers (step 9)
+- write a QNX server with `name_attach()`, `MsgReceive()` and `MsgReply()`, and say why the plant's `MsgSend()` blocks until you reply (steps 4 and 5)
+- explain priority inheritance: a receiving thread runs at the sender's priority while it handles the message (step 6)
+- explain why handing the work to a worker thread throws that away, and fix it two ways: compute in the receiving thread, or give the worker the plant's priority, but no higher (step 7)
+- verify a signed evidence folder and show that a one-word edit breaks it (step 8)
+- name three things a judge needs so an agent can't game it: its own timing, its own copy of the limits, and recomputed answers (step 9)
 
 Where to go next:
 - [docs/threat-model.md](https://github.com/ShaanGS/referee/blob/main/docs/threat-model.md): the attacks Referee was tested against, including the ones that worked on an earlier version and how they were closed.

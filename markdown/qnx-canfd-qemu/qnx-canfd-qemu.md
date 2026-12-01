@@ -128,7 +128,7 @@ Now clone the driver, check out the commit this codelab was tested with, and bui
 cd $LAB
 git clone https://github.com/NikhilGogu/qnx-ctucanfd.git
 cd qnx-ctucanfd
-git checkout -q 7502c47df99c3d9a6644d663f3686dd23ac0ef19
+git checkout -q 3d86671b82062c43e098befba0e6084a6ad63a28
 make
 ls build/x86_64
 ```

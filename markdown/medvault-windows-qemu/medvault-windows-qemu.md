@@ -4,9 +4,8 @@ summary: Learn how to build multi-process QNX OS 8.0 resource managers, native M
 categories: Getting Started, Security
 tags: intermediate
 platforms: QEMU, Windows
-published: 2026-11-28
 featured: false
-status: published
+status: draft
 authors: NeedPair
 feedback_link: https://github.com/qnx/codelabs/issues
 
@@ -21,9 +20,11 @@ In this codelab, you will build and run **MedVault**, an educational multi-proce
 
 > aside positive
 > **Disclaimer**: MedVault is an educational multi-process architecture demonstration. It is not a medical device and must not be used for clinical diagnosis or treatment.
+>
+> **Version Scope**: This codelab targets the baseline MedVault release (`main` commit `576a6a9`, rule-based `med_advisor`). The `ai-advisory` branch extends `med_advisor` with a locally trained pure-C `8->8->3` MLP and adds the `test_ai_boundary` verification tool (see the root `README.md` for those additions).
 
 > aside positive
-> **How this codelab was made**: The author provided account setup, license/install approvals, and direction on a Windows 10 PC, while AI agents (Anthropic Claude and Google Gemini) drafted the design, code, and tutorial text and ran the build, QEMU boot, deployment, and target-side QNX OS 8.0.0 commands. Adapt the example host paths (`D:\qnx800`, `D:\qnx-work\...`) and replace the placeholder clone URL with the published repository URL once public.
+> **How this codelab was made**: The author provided account setup, license/install approvals, and direction on a Windows 10 PC, while AI agents (Anthropic Claude and Google Gemini) drafted the design, code, and tutorial text and ran the build, QEMU boot, deployment, and target-side QNX OS 8.0.0 commands. Adapt the example host paths (`D:\qnx800`, `D:\qnx-work\...`) to your machine; clone `https://github.com/janitestkr-collab/medvault.git` and check out commit `576a6a9` to match this baseline tutorial.
 
 ### What you will learn
 - Cross-compiling QNX 8.0 x86_64 binaries natively on Windows using `qnxsdp-env.bat` and `qcc -Vgcc_ntox86_64`.
@@ -43,11 +44,11 @@ In this codelab, you will build and run **MedVault**, an educational multi-proce
 ## Step 1: Generate and Boot a Lean QNX 8.0 x86_64 QEMU Image on Windows
 Duration: 5:00
 
-1. Generate an RSA key pair for non-interactive SSH access to your local QEMU target (example host paths shown):
+1. Generate an RSA key pair for non-interactive SSH access to your local QEMU target (example host paths shown; invoking `ssh-keygen` via `cmd /c '...'` preserves the empty `-N ""` passphrase in both Windows PowerShell 5.1 and PowerShell 7+):
 
 ```powershell
-mkdir D:\qnx-work\ssh, D:\qnx-work\vm-x86_64
-ssh-keygen -t rsa -b 2048 -N "" -f D:\qnx-work\ssh\id_qnx
+New-Item -ItemType Directory -Force D:\qnx-work\ssh, D:\qnx-work\vm-x86_64 | Out-Null
+cmd /c 'ssh-keygen -t rsa -b 2048 -N "" -f D:\qnx-work\ssh\id_qnx'
 ```
 
 2. Open Command Prompt (`cmd.exe`), load `qnxsdp-env.bat`, and run `mkqnximage` (use **forward slashes** in `--ssh-ident` on Windows):
@@ -70,10 +71,10 @@ mkqnximage --type=qemu --arch=x86_64 --hostname=medvault --ssh-ident=D:/qnx-work
   -nographic -serial mon:stdio
 ```
 
-4. In a second terminal, connect over SSH (in our Windows 10 + QEMU 11 TCG setup we passed `-o Ciphers=aes128-ctr -o MACs=hmac-sha2-256`):
+4. Wait until the QEMU console prints `Startup complete`, then connect over SSH from a second terminal (in our Windows 10 + QEMU 11 TCG setup we passed `-o Ciphers=aes128-ctr -o MACs=hmac-sha2-256`, plus `-o ConnectTimeout=5 -o ServerAliveInterval=5 -o ServerAliveCountMax=3 -o BatchMode=yes` so an early connect before `sshd` is ready fails fast instead of waiting indefinitely on QEMU's user-mode port forward; if the first attempt exits with `Connection timed out during banner exchange`, wait a few seconds and retry the same command):
 
 ```powershell
-ssh -p 2222 -i D:\qnx-work\ssh\id_qnx -o StrictHostKeyChecking=no -o Ciphers=aes128-ctr -o MACs=hmac-sha2-256 root@127.0.0.1 "uname -a"
+ssh -p 2222 -i D:\qnx-work\ssh\id_qnx -o StrictHostKeyChecking=no -o UserKnownHostsFile=NUL -o BatchMode=yes -o ConnectTimeout=5 -o ServerAliveInterval=5 -o ServerAliveCountMax=3 -o Ciphers=aes128-ctr -o MACs=hmac-sha2-256 root@127.0.0.1 "uname -a"
 ```
 
 Example output:
@@ -103,11 +104,12 @@ Per the official QNX SDP 8.0 documentation ([QNX OS 8.0 Release Notes](https://w
 ## Step 3: Cross-Compile Binaries and Compile the `secpol` Policy
 Duration: 4:00
 
-Clone the repository (replace `https://github.com/janitestkr-collab/medvault.git` with the published GitHub URL) and run the Windows build script:
+Clone the repository with `-c core.autocrlf=false` (so `scripts\medvault-start.sh` stays in Unix LF line endings—baseline commit `576a6a9` predates `.gitattributes`, and QNX `/bin/sh` rejects CRLF shell scripts), check out `576a6a9`, and run the Windows build script:
 
 ```cmd
-git clone https://github.com/janitestkr-collab/medvault.git
+git clone -c core.autocrlf=false https://github.com/janitestkr-collab/medvault.git
 cd medvault
+git checkout 576a6a9
 scripts\build-win.cmd
 ```
 
@@ -144,12 +146,15 @@ Duration: 4:00
 On `mkqnximage` targets, `/` is the microkernel pathname space and `/data` is the writable QNX6 filesystem. Deploy your compiled binaries together with `slm` and `libexpat.so.2` from your own QNX SDP 8.0 installation:
 
 ```powershell
-$sshOpts = @("-i","D:\qnx-work\ssh\id_qnx","-o","StrictHostKeyChecking=no","-o","Ciphers=aes128-ctr","-o","MACs=hmac-sha2-256")
+$sshOpts = @("-i","D:\qnx-work\ssh\id_qnx","-o","StrictHostKeyChecking=no","-o","UserKnownHostsFile=NUL","-o","BatchMode=yes","-o","ConnectTimeout=5","-o","ServerAliveInterval=5","-o","ServerAliveCountMax=3","-o","Ciphers=aes128-ctr","-o","MACs=hmac-sha2-256")
 ssh -p 2222 @sshOpts root@127.0.0.1 "mkdir -p /data/medvault/bin /data/medvault/lib /data/medvault/etc /data/medvault/web"
 scp -P 2222 @sshOpts build\vitals_rm build\pump_rm build\blackbox_rm build\med_safetyd build\med_advisor build\telemetry_httpd build\rogue_overdose build\cpu_storm D:\qnx800\target\qnx\x86_64\usr\sbin\slm root@127.0.0.1:/data/medvault/bin/
 scp -P 2222 @sshOpts D:\qnx800\target\qnx\x86_64\usr\lib\libexpat.so.2 root@127.0.0.1:/data/medvault/lib/
 scp -P 2222 @sshOpts build\secpol.bin qnx_config\slm_config.xml root@127.0.0.1:/data/medvault/etc/
 scp -P 2222 @sshOpts web\index.html root@127.0.0.1:/data/medvault/web/
+# Ensure scripts\medvault-start.sh uses Unix LF line endings before copying to QNX (0 CR bytes)
+$startScript = (Resolve-Path scripts\medvault-start.sh).Path
+[IO.File]::WriteAllText($startScript, ([IO.File]::ReadAllText($startScript) -replace "`r`n", "`n"), (New-Object Text.UTF8Encoding($false)))
 scp -P 2222 @sshOpts scripts\medvault-start.sh root@127.0.0.1:/data/medvault/
 ssh -p 2222 @sshOpts root@127.0.0.1 "chmod +x /data/medvault/bin/* /data/medvault/medvault-start.sh && /data/medvault/medvault-start.sh"
 ```
@@ -184,10 +189,14 @@ Open `http://127.0.0.1:8080` in your host browser or run the commands directly o
 `rogue_overdose` drops to UID `2000` and attempts both `open("/dev/med/pump", O_RDWR)` and `devctl(DCMD_MED_SET_PUMP, 150.0 mL/h)`. `pump_rm` checks caller `euid == 0`, returns `EACCES` (`Permission denied`), and appends `AUTH_DENY` to `/dev/med/blackbox`.
 
 ### 2. Sending `SIGSEGV` to `vitals_rm`
+On QNX OS 8.0, `slay` exits with the number of signaled processes (`1` when signaling a single `vitals_rm` process), so separate `slay` from the follow-up inspection commands instead of chaining with `&&`, and compare the `vitals_rm` PID and pump state before and after recovery:
 ```sh
-slay -s SEGV vitals_rm && sleep 4 && cat /dev/med/vitals && cat /dev/med/pump
+cat /dev/med/vitals && cat /dev/med/pump
+slay -s SEGV vitals_rm; echo "slay_rc=$?"
+sleep 4
+cat /dev/med/vitals && cat /dev/med/pump
 ```
-Because `slm_config.xml` configures `vitals_rm` with `restart` and does not list `vitals_rm` as an `<SLM:depend>` of `med_safetyd` or `pump_rm`, `med_safetyd` commands `pump_rm` into `KVO_SAFE` (`1.0 mL/h`) on vitals loss, logs `FAULT_KVO` and `VITALS_PID_NEW` when `vitals_rm` responds with a new PID while `pump_rm` and `med_safetyd` report their existing PIDs, and resumes nominal infusion (`10.0 mL/h`).
+Because `scripts/medvault-start.sh` launches SLM with the global restart policy (`slm -b 1 -r restart`) and `qnx_config/slm_config.xml` omits `vitals_rm` from `<SLM:depend>` on `med_safetyd` and `pump_rm`, `med_safetyd` commands `pump_rm` into `KVO_SAFE` (`1.0 mL/h`) on vitals loss, logs `FAULT_KVO` and `VITALS_PID_NEW` when `vitals_rm` returns with a new PID while `pump_rm` and `med_safetyd` keep their existing PIDs, and resumes nominal infusion (`10.0 mL/h`).
 
 ### 3. Inspect the In-Memory Audit Ring & `slog2info`
 ```sh

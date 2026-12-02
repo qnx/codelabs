@@ -417,7 +417,7 @@ QNX toolchain, the default transport is the native one in
 | Transport error | `MsgError(rcvid, errno)`, separate from the application status in the reply header |
 | Client gave up or died | `_PULSE_CODE_UNBLOCK` and `_PULSE_CODE_DISCONNECT` pulses from the kernel |
 
-1. Source the SDP environment and build with the QNX preset. It uses `qcc -Vgcc_ntoaarch64le`.
+1. Source the SDP environment in a bash shell and build with the QNX preset. It uses `qcc -Vgcc_ntoaarch64le`.
 
     ```bash
     source ~/qnx800/qnxsdp-env.sh          # adjust to where your SDP is installed
@@ -491,6 +491,14 @@ the server's threads while the call is in flight.
     pidin -p <server pid>
     ```
 
+    ```console
+         pid tid name                         prio STATE          Blocked
+     9728048   1 ./qmp_joint_server            10r RECEIVE        1
+     9728048   2 ./qmp_joint_server            10r SIGWAITINFO
+     9728048   3 ./qmp_joint_server            10r RECEIVE        1
+     9728048   4 ./qmp_joint_server            30r RUNNING
+    ```
+
 One worker thread shows priority `30r` and state `RUNNING`, although the server was started
 at 10. The kernel raised it when it received the message, because `MsgSend` tells the kernel
 exactly who is waiting for whom. qmp does nothing to make this happen. It only avoids getting
@@ -505,28 +513,29 @@ For the negative control, repeat the experiment with
 
 A real service must survive clients that give up and peers that die. The repository has these
 cases as scripted scenarios with two real processes and real `kill -9`. Stop your server with
-Ctrl-C, then run them from the **host**, in the `qmp` directory:
+Ctrl-C, then run them from the **host**, in the `qmp` directory. The script finds the board through `QMP_TARGET`, so use the shell in which you exported it.
 
 ```bash
 scripts/target-smoke.sh
 ```
 
-The script copies what it needs to the board over SSH. Each scenario prints what it does and
-then `PASS` or `FAIL`. Read the output of these five:
+The script copies what it needs to the board over SSH and takes a few minutes. Each scenario
+prints what it does and then `PASS` or `FAIL` with its label, and the run ends with
+`ALL SMOKE SCENARIOS PASSED`. Read the output of the first five:
 
-- **Timeout.** The server never replies. The client's `TimerTimeout` fires, the kernel sends
+- **Timeout** (`timeout`). The server never replies. The client's `TimerTimeout` fires, the kernel sends
   the server `_PULSE_CODE_UNBLOCK`, and the server cancels the request with
   `MsgError(ETIMEDOUT)`. There is no second reply and no leaked request slot.
-- **Killed client.** A client dies while REPLY-blocked. The server receives
+- **Killed client** (`kill-client`). A client dies while REPLY-blocked. The server receives
   `_PULSE_CODE_DISCONNECT`, releases everything that belonged to that process and answers the
   next client.
-- **Killed server.** The client's call fails with `ESRCH`. It is never replayed silently,
+- **Killed server** (`reconnect`). The client's call fails with `ESRCH`. It is never replayed silently,
   because only the application knows what is safe to repeat. `qmp_client_reconnect()` retries
   with backoff, and a changed `server_generation` tells the client that it now talks to a new
   instance.
-- **Reply against timeout.** A reply from another server thread races the client's timeout.
+- **Reply against timeout** (`race`). A reply from another server thread races the client's timeout.
   Exactly one of the two outcomes reaches the client.
-- **Saturation.** Every worker is busy, so a third client stays SEND-blocked. Its timeout
+- **Saturation** (`saturate`). Every worker is busy, so a third client stays SEND-blocked. Its timeout
   still fires, because the kernel timeout covers the SEND-blocked state too.
 
 > aside negative
@@ -597,7 +606,7 @@ and the subscriber sleeps 300 ms after each poll.
     ./qmp_joint_client subscribe state 1000 60
     ```
 
-    While it prints, stop the server with Ctrl-C and start it again within a few seconds. The subscriber logs `server gone, reconnecting`, registers its event with the new server instance and the updates continue.
+    While it prints, stop the server with Ctrl-C and start it again within a few seconds. The subscriber retries with backoff for about 15 seconds and then gives up. It logs `server gone, reconnecting`, registers its event with the new server instance and the updates continue.
 
 Loss is always reported and never hidden. Which mode is right depends on the consumer: a
 control loop wants the newest value, a log wants every value.
@@ -638,6 +647,8 @@ back.
       version   1.0
       uuri      /101/1
       endpoint  qmp/0101-0000/v1  (transport qnx)
+      runtime   0.4.0  (wire 1)
+      generator protoc-gen-qmp 0.4.0
 
     methods:
       0x0001  SetTarget(demo.joint.v1.SetTargetRequest) returns (demo.joint.v1.SetTargetReply)
@@ -726,13 +737,13 @@ The repository contains this set-up as `bench/prio_inversion.c`: a server at pri
 CPU hog at 15 that spins in bursts, and a client at 30 that times every call. qmp is also
 built with a Unix domain socket transport on QNX for exactly this comparison.
 
-1. Stop the server on the Pi with Ctrl-C, then run the comparison from the host, in the `qmp` directory:
+1. Stop the server on the Pi with Ctrl-C, then run the comparison from the host, in the `qmp` directory, with `QMP_TARGET` still exported:
 
     ```bash
     bench/run.sh --calls 5000
     ```
 
-    It performs six runs and prints one `result:` line for each:
+    It performs six runs and prints one `result:` line for each. Every run takes a few minutes and prints nothing until it is done.
 
     | Label | Transport | Hog | What it shows |
     |-------|-----------|-----|---------------|
@@ -746,15 +757,17 @@ built with a Unix domain socket transport on QNX for exactly this comparison.
 2. In each line, look at `handler_prio_min` and `handler_prio_max` first. They are the lowest and highest priority at which the handler saw itself running.
 
     - `qnx-hog` reports 30 for both. Compare its latency fields with `qnx-quiet`: the hog should be invisible to the caller.
-    - `qnx-fixed-hog` and `uds-hog` report 10 for both. Compare their latency fields with the quiet runs, and look at the field that counts slow calls. The slowest call waits for a whole burst of the hog.
+    - `qnx-fixed-hog` and `uds-hog` report 10 for both. Compare their latency fields with the quiet runs, and look at `over_1ms`, which counts the slow calls. The slowest call waits for a whole burst of the hog.
 
-3. Run it once more with `--prio-hog 35`. The hog now outranks the client itself, and no transport can help. Inheritance lends the server the priority of its caller and nothing more.
-
-4. Optionally draw all runs on one axis:
+3. Optionally draw all runs on one axis. `run.sh` prints the results directory in its last line. Its name is the build id, which ends in `-dirty` here because you added `my_client.c` to the tree.
 
     ```bash
     bench/plot.py bench/results/<build id>
     ```
+
+    The script prints a table and writes `latency.svg` into that directory.
+
+4. Run it once more with `--prio-hog 35`. The hog now outranks the client itself. The per-call latencies look quiet again for every transport, because the client cannot even start a call while the hog runs. Look at `elapsed_ms` instead: the whole run takes longer. Inheritance lends the server the priority of its caller and nothing more. This run writes into the same results directory and replaces the files of the first one.
 
 `qnx-fixed-hog` is the important control. It uses the same kernel path, the same code and the
 same message sizes as `qnx-hog`. The only difference is one channel flag, so the difference

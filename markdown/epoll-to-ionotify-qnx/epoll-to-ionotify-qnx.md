@@ -442,6 +442,8 @@ Then every fd on the ready list becomes an `ae` event, and is queued so the star
 
 Valkey 9.2 can run a second, high-priority event loop for clients in `priority-subnets`. `ae.c` asks the backend for a descriptor that stands for that loop's readiness and registers it in the main loop. No descriptor stands for a QNX channel, so `aeApiGetPollFd()` hands out the second state's anchor socket as a token. When the main state is later given that token in `aeApiAddEvent()`, it links the two states: it registers the second state's events again so that their pulses, under their own pulse code, arrive on the main channel. The main loop then wakes for high-priority traffic and reports the token as readable. With that, Valkey no longer logs that event prioritization is unsupported, and upstream's own tests for the feature pass.
 
+The link brings one more rule. With `io-threads`, `ae.c` can hand the main poll to an IO thread while the main thread polls the high-priority state. The two states now share one channel, so if both polls ran at once, one could take a pulse meant for the other, and that client would not be woken. Linked states therefore share one mutex, taken around the whole of `aeApiPoll()`. Both polls that can overlap use a zero timeout, so neither waits long for the other. Valkey creates the high-priority state at startup even without `priority-subnets`, so this applies to every server that uses `io-threads`.
+
 The last function, `aeApiName()`, returns `"qnx"`.
 
 ### Hook it into `ae.c`

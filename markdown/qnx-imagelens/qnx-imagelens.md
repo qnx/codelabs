@@ -13,7 +13,7 @@ feedback_link: https://github.com/qnx/codelabs/issues
 # QNX ImageLens — Find the Dead Weight in Your QNX Image
 
 ## Overview
-Duration: 5:00
+Duration: 1:20
 
 A QNX image is explicit: your `.build` file declares every binary and
 library that goes into the Image Filesystem (IFS). Nothing runs unless you
@@ -35,7 +35,7 @@ of the ImageLens repo):
 
 - IFS `output/ifs.bin`: **10,852,928 bytes**,
   sha256 `811427522415186e41c6b4dd473a5e189b3af87a2ebb6a78e17f0f3ff093d076`
-- Boot banner after **10 s**:
+- Boot banner after **~10 s on a fast host** (allow a few minutes under TCG):
   `QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64`
 - Boot log: `Process count:21`, `Startup complete`
 - `pidin` snapshot: **19 distinct PIDs**
@@ -139,21 +139,37 @@ of the exact image that passed that gate.
 Duration: 10:00
 
 Boot with 512 MB RAM, 2 vCPUs, and the virtio network device (SSH needs
-it — the older e1000 device is not what the verified run used):
+it — the older e1000 device is not what the verified run used). Load the
+IFS directly as the kernel — do **not** boot from the disk:
 
 ```bash
-qemu-system-x86_64 -m 512 -smp 2 -machine q35 -accel tcg -nographic \
-  -drive file=output/disk-qemu.vmdk,if=ide,format=vmdk \
-  -netdev user,id=net0,hostfwd=tcp::2222-:22 -device virtio-net-pci,netdev=net0
+qemu-system-x86_64 -m 512 -smp 2 --cpu max -display none -serial file:qemu-serial.log \
+  -monitor unix:qemu-serial.log.monitor,server,nowait -no-reboot \
+  -netdev user,id=net0,hostfwd=tcp::2222-:22 -device virtio-net-pci,netdev=net0 \
+  -kernel output/ifs.bin \
+  -drive file=output/disk-qemu.vmdk,if=ide,id=drv0
 ```
 
-Within about **10 seconds** you should see:
+Why `-kernel` and not the disk: booting from the disk goes through
+SeaBIOS and the QNX disk boot loader, and on QEMU 8.2.2 under pure TCG
+that path stalls — the loader prints `QNX v1.2d Boot Loader: ..` and
+never progresses (observed with both `-machine q35` and `-machine pc`,
+the disk itself verified healthy). `-kernel` loads the IFS straight as
+the kernel, bypassing SeaBIOS and the disk boot loader entirely, and
+the banner appears. The serial log is written to `qemu-serial.log`;
+watch it with `tail -f qemu-serial.log` from another terminal.
+
+Within about **10 seconds on a fast host** — allow a few minutes under
+TCG — you should see:
 
 ```
-Process count:21
+Process count:22
 Startup complete
 QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
 ```
+
+(`Process count:22` is the count for the image built from this recipe;
+the Overview's 21 is the Gate 0 run's count — see the note in Step 3.)
 
 Two things in the serial log are expected, not errors:
 
@@ -162,31 +178,41 @@ Two things in the serial log are expected, not errors:
   QEMU without KVM (pure TCG); the boot still completes.
 
 If the banner never appears and no process starts, you have probably hit
-the trap in Step 6 — read it before rebuilding anything.
+the trap in Step 5 — read it before rebuilding anything.
 
 ## Step 3 — SSH in and take the pidin snapshot
 Duration: 10:00
 
 ```bash
-ssh -p 2222 root@localhost pidin
+ssh -i ~/.ssh/id_ed25519 -p 2222 root@localhost pidin
 ```
 
 Expect two quirks, both normal for a fresh image:
 
-- The **first SSH attempt may time out** during the banner exchange.
+- The **first SSH attempt may fail or time out**. The most common
+  failure is authentication: in a root/container shell the SSH client
+  may not offer any key at all (`Permission denied (publickey)`) —
+  that is why the command above passes the key explicitly with `-i`.
+  The first attempt may also time out during the banner exchange.
   Retry — the second attempt succeeds.
 - The target **regenerates host keys on every fresh image**, so SSH warns
   that the host identification has changed. That is expected here, not an
-  attack — but only because you just built this image yourself.
+  attack — but only because you just built this image yourself. If a
+  previous image already put a key for `[localhost]:2222` in your
+  `known_hosts`, remove it first (`ssh-keygen -R '[localhost]:2222'`) or
+  accept the new key explicitly with
+  `-o StrictHostKeyChecking=accept-new`.
 
 The snapshot lists **19 distinct PIDs**, starting with
 `/proc/boot/procnto-smp-instr` (16 threads), `slogger2`, `pci-server`,
 `devc-ser8250`, and the rest of the boot services.
 
 Note the two process counts and do not confuse them: the boot log says
-`Process count:21` at boot time, while the later `pidin` snapshot shows
+`Process count:22` at boot time, while the later `pidin` snapshot shows
 19 — some boot-time processes had already exited by the time the snapshot
-was taken over SSH. Both numbers are reported as-is in the evidence.
+was taken over SSH. (The Overview's Gate 0 baseline counted 21 at boot;
+the image you build from this recipe counts 22.) Both numbers are
+reported as-is in the evidence.
 
 ## Step 4 — Read what the image actually ships
 Duration: 10:00
@@ -194,7 +220,7 @@ Duration: 10:00
 List the boot filesystem from inside the target:
 
 ```bash
-ssh -p 2222 root@localhost ls /proc/boot
+ssh -i ~/.ssh/id_ed25519 -p 2222 root@localhost ls /proc/boot
 ```
 
 The reference image ships, among others: `procnto-smp-instr`,
@@ -220,7 +246,7 @@ ImageLens repo
 > the layout was verified instead with the ImageLens CLI parser
 > (`imagelens analyze`, 83 files) and the `mkifs` build log, which
 > agree byte-for-byte on the file list. The host-side IFS reader
-> `imagelens inspect-ifs` is BUILT (A3): it reads the IFS file table
+> (`node dist/src/cli.js inspect-ifs`) is BUILT (A3): it reads the IFS file table
 > plus the trailer SHA-512, verified on both Gate 1 images with
 > 0 mismatch against an independent Python parse (original 106 dirent
 > / 64 files, optimized 90 dirent / 53 files).
@@ -228,7 +254,7 @@ ImageLens repo
 > Run it on the optimized image:
 >
 > ```bash
-> imagelens inspect-ifs optimized.ifs
+> node dist/src/cli.js inspect-ifs optimized.ifs
 > ```
 >
 > ```
@@ -273,7 +299,67 @@ file, mkifs, or QEMU.
 ## Step 6 — The diff: static list vs runtime map
 Duration: 15:00
 
-The ImageLens diff has two sides:
+> **Get the CLI running first.** An outsider run of this codelab found
+> no path from a fresh clone to the commands below — this block is that
+> path. On the host (no SDP needed for the CLI itself):
+>
+> ```bash
+> git clone https://github.com/HasanAsgap/qnx-imagelens.git
+> cd qnx-imagelens
+> npm install
+> npm run build
+> node dist/src/cli.js --help
+> ```
+>
+> There is no installed `imagelens` binary — run the CLI as
+> `node dist/src/cli.js <command>`. The examples below write it that
+> way; from your image directory, use the absolute path to the CLI you
+> just built (for example `node ~/qnx-imagelens/dist/src/cli.js diff
+> ...` from `~/qnx-vm`). Then build the native collector — this needs
+> the SDP environment from Step 1 — and take a snapshot from the
+> running target:
+>
+> ```bash
+> source ~/qnx800/qnxsdp-env.sh
+> qcc -Vgcc_ntox86_64 -O2 -Wall -o imagelens-collector \
+>     src/collector/collector.c src/collector/main.c src/collector/resmgr.c
+> file imagelens-collector   # must say: ELF 64-bit LSB, x86-64
+>
+> scp -i ~/.ssh/id_ed25519 -P 2222 imagelens-collector root@localhost:/tmp/
+> ssh -i ~/.ssh/id_ed25519 -p 2222 root@localhost /tmp/imagelens-collector --once > imagelens-runtime.json
+> ```
+>
+> Then run the diff on your own image (the Gate 1 command shape —
+> `ifs.build` is the build file from the Step 1 output at
+> `output/build/ifs.build`, `--elf-dir` is a staging directory of the
+> ELF files the image was built from — the Gate 1 run staged 50 ELFs
+> from the SDP sysroot libraries and the image binaries — and
+> `--image-bytes` is the IFS size from Step 1, 10,852,928 for the
+> reference build):
+>
+> ```bash
+> node dist/src/cli.js diff ifs.build --runtime imagelens-runtime.json \
+>     --elf-dir elf-flat --image-bytes 10852928
+> ```
+>
+> The measured-result box below is the Gate 1 output — compare your
+> run against it. Then optimize, rebuild, re-boot, and re-diff:
+>
+> ```bash
+> node dist/src/cli.js optimize ifs.build --runtime imagelens-runtime.json \
+>     --elf-dir elf-flat --ifs ifs.bin --out optimized.build
+> mkifs optimized.build optimized.ifs
+> # boot the optimized image with the Step 2 method, take a second
+> # snapshot (imagelens-runtime2.json), then:
+> node dist/src/cli.js diff optimized.build --runtime imagelens-runtime2.json \
+>     --elf-dir elf-flat --image-bytes 10392388
+> node dist/src/cli.js inspect-ifs optimized.ifs
+> ```
+>
+> (Use your own byte sizes if your build differs from the reference —
+> the sizes above are the Gate 1 reference values.)
+>
+> The ImageLens diff has two sides:
 
 1. **Static side** — what the image ships. You already have it: the
    `/proc/boot` listing (Step 4) plus the `.build` recipe and the ELF
@@ -296,6 +382,12 @@ and services that run but are never used.
 > The native C collector snapshots the live process/thread/library
 > state via `/proc`, and the Diff reconciles it against the static
 > image: **19 processes, 53 loaded objects, 1,055 maps, 0 errors.**
+> (1,055 maps is the Gate 1 original snapshot,
+> `imagelens-runtime.json`; the re-boot snapshot,
+> `imagelens-runtime2.json`, counted 1,065 maps. Both numbers are
+> correct — they are two different snapshots of the same 19 processes;
+> this box quotes 1,055 because that is the snapshot the diff here
+> ran on.)
 > The dead set — shipped, never mapped by any process, no live
 > dependent:
 >
@@ -319,7 +411,7 @@ and services that run but are never used.
 > exported symbols — counted from the real sysroot libraries with
 > `readelf`, not estimated.
 >
-> The Optimizer (`imagelens optimize`) writes an `optimized.build`
+> The Optimizer (`node dist/src/cli.js optimize`) writes an `optimized.build`
 > that comments out exactly those 11 lines (`# IMAGELENS-REMOVE:`,
 > revert by uncommenting, nothing else changed). The rebuilt image is
 > **10,392,388 bytes — 460,540 bytes smaller compressed**
@@ -382,9 +474,10 @@ Next:
 - Try the diff on your own image: take the static `/proc/boot` list,
   compare it with what `pidin` shows running, and write down the files
   you cannot account for — that list is your dead-weight backlog.
-- Run the ImageLens CLI from the repo (`imagelens diff` +
-  `imagelens optimize`) against your own snapshot and compare your
-  dead set with the Gate 1 table in Step 6.
+- Run the ImageLens CLI from the repo (`node dist/src/cli.js diff` +
+  `node dist/src/cli.js optimize`, see the install block in Step 6)
+  against your own snapshot and compare your dead set with the Gate 1
+  table in Step 6.
 - Full evidence, verbatim logs, and the repo:
   <https://github.com/HasanAsgap/qnx-imagelens>
 

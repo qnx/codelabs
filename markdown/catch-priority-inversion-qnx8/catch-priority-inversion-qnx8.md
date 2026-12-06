@@ -102,6 +102,7 @@ tiktik doctor
  ✓ logged in as root (needed for tracing)
  ✓ tracelogger present on target
  ✓ agent present at /data/tiktik/tiktik-agent
+ ✓ resource manager /dev/tiktik not running yet (tiktik run starts it)
 ```
 
 If the agent line fails, that is expected on the very first run: `tiktik run` copies it to the target.
@@ -148,6 +149,28 @@ Two things to notice:
 * **indicative.** A QEMU target shares the host CPU, so absolute durations are not hardware numbers. The *causes* are the same on hardware; the exact microseconds are not.
 
 Your numbers will differ a little from run to run.
+
+### Look on the target: `/dev/tiktik`
+
+`tiktik run` did not just ssh in and out. It started `tiktik-agent serve`, a QNX **resource manager**: a process that registers paths in the pathname space and answers `open`, `read` and `write` as messages. The capture went through it, and the host posted its verdicts back. Anything on the target can read them:
+
+```sh
+ssh root@$(cd ~/qnx-images/qemu && mkqnximage --getip) cat /dev/tiktik/status
+```
+
+```
+state     idle
+captures  1 done, 0 failed
+last      34846 events, 0 dropped, 5.000 s window, kernel filtered with TraceEvent()
+verdicts  (posted by the host after its last run)
+PASS  brake-latency     1.02 ms worst        limit 2.00 ms
+PASS  sensor-period     5.38 ms worst gap    limit 5.00 ms ± 1.00 ms
+PASS  no-inversion      0 ns worst           limit 200 µs
+PASS  ctrl-blocked      641 µs worst         limit 1.00 ms
+PASS  telemetry-budget  28 %                 limit 40 %
+```
+
+(This output is from another healthy run, so its numbers differ from the ones above.) "kernel filtered with `TraceEvent()`" means the agent started the trace itself and told the kernel to log only the event classes Tiktik reads. That is why a busy system still gives a usable trace: with a thread hammering a kernel call, an unfiltered capture dropped 40 million events in 3 seconds, and the filtered one dropped none. `echo start 2000 > /dev/tiktik/ctl` starts a capture by hand, and `cat /dev/tiktik/events` waits until it is decoded, then prints the events.
 
 ---
 

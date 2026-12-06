@@ -1,0 +1,3 @@
+# local/snippets/system_files.custom - put the two programs in /system/bin
+[uid=0 gid=0 perms=0555] bin/thermostatd=../src/thermostatd
+[uid=0 gid=0 perms=0555] bin/thermoctl=../src/thermoctl

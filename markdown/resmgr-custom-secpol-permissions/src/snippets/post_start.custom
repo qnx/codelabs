@@ -1,0 +1,4 @@
+# local/snippets/post_start.custom - start thermostatd with the security
+# type thermostatd_t; it attaches /dev/thermostat, then drops to uid/gid 612.
+START_P(thermostatd_t) thermostatd DROPROOT_P(612) &
+waitfor /dev/thermostat

@@ -1,0 +1,18 @@
+# === thermostat: hand-written rules (replace everything learned for this class) ===
+# A viewer may read the set point.
+allow viewer_t thermostatd_t:thermostat {
+    read
+};
+# An operator may read and change it.
+allow operator_t thermostatd_t:thermostat {
+    read
+    set
+};
+# No rule for user_root_t: a root shell has no thermostat permission of its own.
+# The root shell starts the two roles with "on -T" (ability settypeid), so it
+# can gain their permissions through them. The compiler refuses to let that
+# happen silently: say it explicitly.
+allow user_root_t self:ability {
+    gain_priv:
+        thermostat:read:thermostatd_t, thermostat:set:thermostatd_t
+};

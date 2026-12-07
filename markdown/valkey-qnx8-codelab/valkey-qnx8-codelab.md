@@ -8,7 +8,7 @@ published: 2026-11-30
 featured: false
 status: published
 authors: breakneo
-feedback_link: https://github.com/breakneo/valkey-qnx/issues
+feedback_link: https://github.com/breakneo/earn-valkey-qnx/issues
 
 # Port, Benchmark, and Access Valkey 9.2.1 over Native IPC on QNX OS 8.0
 
@@ -38,8 +38,8 @@ Duration: 8:00
 QNX SDP 8.0 host tools target Linux x86_64 and Windows. On Apple Silicon Macs (`arm64`), running an `ubuntu:22.04` `linux/amd64` container lets you run `qnxsoftwarecenter_clt`, `qcc`, and `mkqnximage` cleanly without a dedicated x86 Linux box.
 
 ```bash
-git clone https://github.com/breakneo/valkey-qnx.git
-cd valkey-qnx
+git clone https://github.com/breakneo/earn-valkey-qnx.git
+cd earn-valkey-qnx
 
 # Build the linux/amd64 builder image (includes CMake 3.31.7, JRE, Tcl)
 docker build --platform linux/amd64 -t valkey-qnx8-builder:latest -f docker/Dockerfile.qnx8 docker/
@@ -182,6 +182,6 @@ Validate the RESP2 encoder/decoder, command router, and Pub/Sub pulse fan-out lo
 make -C qnx-bridge test
 ```
 
-Full source repository, QNX build recipes, and raw QEMU logs: [github.com/breakneo/valkey-qnx](https://github.com/breakneo/valkey-qnx) (MIT License).
+Full source repository, QNX build recipes, and raw QEMU logs: [github.com/breakneo/earn-valkey-qnx](https://github.com/breakneo/earn-valkey-qnx) (MIT License).
 
 You now have a complete, production-structured Valkey 9.2.1 port and native microkernel IPC bridge running on QNX OS 8.0!

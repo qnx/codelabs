@@ -1,0 +1,11 @@
+--- a/src/catalogd.c
++++ b/src/catalogd.c
+@@ -34,7 +34,7 @@
+     int policy;
+ 
+     if (pthread_getschedparam(pthread_self(), &policy, &sp) != EOK) return -1;
+-    return sp.sched_curpriority;
++    return sp.sched_priority;
+ }
+ 
+ int main(void)

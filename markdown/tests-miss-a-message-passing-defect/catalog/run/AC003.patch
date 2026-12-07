@@ -1,0 +1,11 @@
+--- a/src/catalogd.c
++++ b/src/catalogd.c
+@@ -55,7 +55,7 @@
+             continue;
+         }
+         if (msg.type == _IO_CONNECT) { MsgReply(rcvid, EOK, NULL, 0); continue; }
+-        if (info.msglen < (int64_t)sizeof msg.req) { MsgError(rcvid, EBADMSG); continue; }
++        if (info.msglen <= (int64_t)sizeof msg.req) { MsgError(rcvid, EBADMSG); continue; }
+ 
+         char out[CAT_MAX_REPLY];
+         long len;

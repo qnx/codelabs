@@ -1,0 +1,11 @@
+--- a/src/catalogd.c
++++ b/src/catalogd.c
+@@ -74,7 +74,7 @@
+             continue;
+         }
+         /* sized from the client's reply buffer: what fits of the record, then zeros, never more than out */
+-        size_t n = info.dstmsglen < (int64_t)sizeof out ? (size_t)info.dstmsglen : sizeof out;
++        size_t n = info.dstmsglen <= (int64_t)sizeof out ? (size_t)info.dstmsglen : sizeof out;
+         MsgReply(rcvid, len, out, n);
+     }
+ }

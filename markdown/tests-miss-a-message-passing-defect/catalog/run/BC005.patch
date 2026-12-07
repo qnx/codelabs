@@ -1,0 +1,11 @@
+--- a/src/catalogd.c
++++ b/src/catalogd.c
+@@ -54,7 +54,7 @@
+             if (msg.pulse.code == _PULSE_CODE_DISCONNECT) ConnectDetach(msg.pulse.scoid);
+             continue;
+         }
+-        if (msg.type == _IO_CONNECT) { MsgReply(rcvid, EOK, NULL, 0); continue; }
++        if (msg.type != _IO_CONNECT) { MsgReply(rcvid, EOK, NULL, 0); continue; }
+         if (info.msglen < (int64_t)sizeof msg.req) { MsgError(rcvid, EBADMSG); continue; }
+ 
+         char out[CAT_MAX_REPLY];

@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 960 560" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="medvault-seq-title medvault-seq-desc" id="medvault-ipc-security-root">
+        <title id="medvault-seq-title">MedVault Caller Credential and EACCES Sequence</title>
+        <desc id="medvault-seq-desc">Sequence contrasting trusted UID 0 pump commands from med_safetyd against unprivileged UID 1001 and UID 2000 write attempts rejected with EACCES and logged to blackbox_rm.</desc>
+        <defs>
+      <style>#medvault-ipc-security-root { --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --color-accent:  #bf4520;
+      --font-sans:     'Geist', 'IBM Plex Sans', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', Georgia, serif;
+      --font-mono:     'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace; }
+      #medvault-ipc-security-root { font-family: var(--font-sans); color: var(--color-ink); }
+      #medvault-ipc-security-root .diagram-container { width: 100%; overflow-x: auto; }
+      @media print {
+#medvault-ipc-security-root .diagram-container { overflow-x: visible; }
+}</style>
+          <marker id="medvault-ipc-security-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="medvault-ipc-security-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="medvault-ipc-security-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+        <!-- Lifelines (drawn before boxes and messages) -->
+        <line x1="144" y1="88" x2="144" y2="468" stroke="#2d3142" stroke-width="1" stroke-dasharray="3,3" stroke-opacity="0.20"/>
+        <line x1="384" y1="88" x2="384" y2="468" stroke="#2d3142" stroke-width="1" stroke-dasharray="3,3" stroke-opacity="0.20"/>
+        <line x1="624" y1="88" x2="624" y2="468" stroke="#2d3142" stroke-width="1" stroke-dasharray="3,3" stroke-opacity="0.20"/>
+        <line x1="840" y1="88" x2="840" y2="468" stroke="#2d3142" stroke-width="1" stroke-dasharray="3,3" stroke-opacity="0.20"/>
+
+        <!-- Combined Fragment ALT spanning all 4 lifelines -->
+        <rect x="64" y="116" width="848" height="332" rx="4" fill="#2d3142" stroke="#2d3142" stroke-width="1" fill-opacity="0.02" stroke-opacity="0.22"/>
+        <rect x="64" y="116" width="44" height="16" rx="2" fill="#f5f5f5" stroke="#2d3142" stroke-width="1" stroke-opacity="0.22"/>
+        <text x="86" y="128" fill="#4f5d75" font-size="8" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.12em">ALT</text>
+
+        <!-- Region 1 guard -->
+        <text x="76" y="152" fill="#4f5d75" font-size="8" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" letter-spacing="0.04em">[authorized euid == 0; INFUSING requires gen &gt; active/last_gen &amp;&amp; now &lt;= deadline_ns (KVO exempt)]</text>
+
+        <!-- Activation bars Region 1 -->
+        <rect x="140" y="176" width="8" height="80" fill="#2d3142" stroke="#4f5d75" stroke-width="0.8" fill-opacity="0.06"/>
+        <rect x="620" y="176" width="8" height="80" fill="#2d3142" stroke="#4f5d75" stroke-width="0.8" fill-opacity="0.06"/>
+        <rect x="836" y="204" width="8" height="28" fill="#2d3142" stroke="#4f5d75" stroke-width="0.8" fill-opacity="0.06"/>
+
+        <!-- Msg 1: med_safetyd -> pump_rm -->
+        <line x1="148" y1="184" x2="620" y2="184" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#medvault-ipc-security-arrow-link)"/>
+        <rect x="216" y="164" width="124" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="278" y="173" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">DCMD_MED_SET_PUMP</text>
+
+        <!-- Msg 2: pump_rm -> blackbox_rm (PUMP_CMD) -->
+        <line x1="628" y1="212" x2="836" y2="212" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#medvault-ipc-security-arrow)"/>
+        <rect x="684" y="192" width="96" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="732" y="201" fill="#5a6580" font-size="8" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">LOG PUMP_CMD</text>
+
+        <!-- Msg 3: pump_rm -> med_safetyd (EOK return, dashed filled) -->
+        <line x1="620" y1="248" x2="148" y2="248" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#medvault-ipc-security-arrow)"/>
+        <rect x="220" y="228" width="116" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="278" y="237" fill="#5a6580" font-size="8" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">EOK (APPLIED)</text>
+
+        <!-- ALT Divider -->
+        <line x1="72" y1="276" x2="904" y2="276" stroke="#2d3142" stroke-width="1" stroke-dasharray="4,3" stroke-opacity="0.20"/>
+
+        <!-- Region 2 guard -->
+        <text x="76" y="296" fill="#bf4520" font-size="8" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" letter-spacing="0.04em">[unprivileged caller: med_advisor UID 1001 (22.0 mL/h) or rogue_overdose UID 2000 (150.0 mL/h)]</text>
+
+        <!-- Activation bars Region 2 -->
+        <rect x="380" y="320" width="8" height="112" fill="#bf4520" stroke="#bf4520" stroke-width="0.8" fill-opacity="0.08"/>
+        <rect x="620" y="320" width="8" height="112" fill="#bf4520" stroke="#bf4520" stroke-width="0.8" fill-opacity="0.08"/>
+        <rect x="836" y="352" width="8" height="48" fill="#2d3142" stroke="#4f5d75" stroke-width="0.8" fill-opacity="0.06"/>
+
+        <!-- Msg 4: advisor/rogue -> pump_rm (open O_RDWR) -->
+        <line x1="388" y1="328" x2="620" y2="328" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#medvault-ipc-security-arrow)"/>
+        <rect x="448" y="308" width="112" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="504" y="317" fill="#5a6580" font-size="8" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">OPEN / DEVCTL</text>
+
+        <!-- Msg 5: pump_rm -> blackbox_rm (synchronous AUTH_DENY + PID/UID logged BEFORE returning EACCES) -->
+        <line x1="628" y1="360" x2="836" y2="360" stroke="#bf4520" stroke-width="1.2" marker-end="url(#medvault-ipc-security-arrow-accent)"/>
+        <rect x="680" y="340" width="104" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="732" y="349" fill="#bf4520" font-size="8" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">LOG AUTH_DENY</text>
+
+        <!-- Msg 6: blackbox_rm -> pump_rm (SHA-256 + slog2 ack) -->
+        <line x1="836" y1="392" x2="628" y2="392" stroke="#4f5d75" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#medvault-ipc-security-arrow)"/>
+        <rect x="676" y="372" width="112" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="732" y="381" fill="#5a6580" font-size="8" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">SHA-256 CHAIN</text>
+
+        <!-- Msg 7: pump_rm -> advisor/rogue (EACCES 13 returned after audit log, focal accent headline!) -->
+        <line x1="620" y1="424" x2="388" y2="424" stroke="#bf4520" stroke-width="1.4" marker-end="url(#medvault-ipc-security-arrow-accent)"/>
+        <rect x="456" y="404" width="96" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="504" y="413" fill="#bf4520" font-size="8" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">EACCES (13)</text>
+
+        <!-- ACTOR BOXES (top row) -->
+        <rect x="64" y="24" width="160" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="64" y="24" width="160" height="64" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <text x="144" y="54" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'IBM Plex Sans', system-ui, sans-serif" text-anchor="middle">med_safetyd</text>
+        <text x="144" y="72" fill="#4f5d75" font-size="9" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle">UID 0 · SCHED_FIFO 30</text>
+
+        <rect x="296" y="24" width="176" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="296" y="24" width="176" height="64" rx="6" fill="#2d3142" stroke="#4f5d75" stroke-width="1" fill-opacity="0.03"/>
+        <text x="384" y="54" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'IBM Plex Sans', system-ui, sans-serif" text-anchor="middle">advisor / rogue</text>
+        <text x="384" y="72" fill="#4f5d75" font-size="9" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle">UID 1001 / UID 2000</text>
+
+        <rect x="540" y="24" width="168" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="540" y="24" width="168" height="64" rx="6" fill="#bf4520" stroke="#bf4520" stroke-width="1.2" fill-opacity="0.08"/>
+        <text x="624" y="54" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'IBM Plex Sans', system-ui, sans-serif" text-anchor="middle">pump_rm</text>
+        <text x="624" y="72" fill="#4f5d75" font-size="9" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle">secpol + euid==0 guard</text>
+
+        <rect x="760" y="24" width="160" height="64" rx="6" fill="#f5f5f5"/>
+        <rect x="760" y="24" width="160" height="64" rx="6" fill="#2d3142" stroke="#4f5d75" stroke-width="1" fill-opacity="0.05"/>
+        <text x="840" y="54" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'IBM Plex Sans', system-ui, sans-serif" text-anchor="middle">blackbox_rm</text>
+        <text x="840" y="72" fill="#4f5d75" font-size="9" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle">SHA-256 &lt;=128 + slog2</text>
+
+        <!-- LEGEND -->
+        <line x1="24" y1="492" x2="936" y2="492" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.12"/>
+        <text x="24" y="512" fill="#4f5d75" font-size="8" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" letter-spacing="0.14em">LEGEND</text>
+
+        <line x1="104" y1="509" x2="132" y2="509" stroke="#2e5aa8" stroke-width="1.2"/>
+        <text x="140" y="512" fill="#2d3142" font-size="9" font-family="'Geist', 'IBM Plex Sans', system-ui, sans-serif">Authorized UID 0 control IPC</text>
+
+        <line x1="324" y1="509" x2="352" y2="509" stroke="#bf4520" stroke-width="1.4"/>
+        <text x="360" y="512" fill="#2d3142" font-size="9" font-family="'Geist', 'IBM Plex Sans', system-ui, sans-serif">Enforced EACCES boundary &amp; AUTH_DENY</text>
+
+        <line x1="600" y1="509" x2="628" y2="509" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="5,4"/>
+        <text x="636" y="512" fill="#2d3142" font-size="9" font-family="'Geist', 'IBM Plex Sans', system-ui, sans-serif">Synchronous return / audit ack</text>
+
+        <text x="24" y="540" fill="#5a6580" font-size="8" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace">Flow remains at 10.0 mL/h across both UID 1001 and UID 2000 boundary tests · ConnectClientInfoExt() + secpol u::rw g::r o::r</text>
+      </svg>

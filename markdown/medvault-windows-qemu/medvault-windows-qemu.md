@@ -5,7 +5,8 @@ categories: Getting Started, Security
 tags: intermediate
 platforms: QEMU, Windows
 featured: false
-status: draft
+published: 2026-11-28
+status: published
 authors: NeedPair
 feedback_link: https://github.com/qnx/codelabs/issues
 
@@ -19,12 +20,12 @@ On **QNX OS 8.0**, drivers, resource managers, and safety supervisors run as sep
 In this codelab, you will build and run **MedVault**, an educational multi-process safety-interlock demonstration **running on QNX OS 8.0.0 x86_64 inside Windows QEMU** — with no Raspberry Pi, no Ubuntu dual-boot, and no WSL2 KVM required.
 
 > aside positive
-> **Disclaimer**: MedVault is an educational multi-process architecture demonstration. It is not a medical device and must not be used for clinical diagnosis or treatment.
+> **Disclaimer**: MedVault is an educational multi-process architecture demonstration using **100% synthetic data** only. It is **not** a certified medical device, claims no compliance with ASTM F3269-21, IEC 62304, ISO 14971, or RTCA DO-178C, and must **not** be used for clinical diagnosis or treatment. Consistent with the QNX Everywhere Non-Commercial License (§4.6(i)), this codelab publishes no OS or model performance/latency benchmarks.
 >
-> **Version Scope**: This codelab targets the baseline MedVault release (`main` commit `576a6a9`, rule-based `med_advisor`). The `ai-advisory` branch extends `med_advisor` with a locally trained pure-C `8->8->3` MLP and adds the `test_ai_boundary` verification tool (see the root `README.md` for those additions).
+> **Version Scope**: The build/deploy commands in Steps 1–5 target the baseline MedVault release (`main` commit `576a6a9`, rule-based `med_advisor`). The latest `main` / `ai-advisory` code extends `med_advisor` (UID `1001`) with a locally trained pure-C `8->8->3` MLP and adds the `test_ai_boundary` boundary test (shown in the architecture diagrams and documented in the root `README.md`).
 
 > aside positive
-> **How this codelab was made**: The author provided account setup, license/install approvals, and direction on a Windows 10 PC, while AI agents (Anthropic Claude and Google Gemini) drafted the design, code, and tutorial text and ran the build, QEMU boot, deployment, and target-side QNX OS 8.0.0 commands. Adapt the example host paths (`D:\qnx800`, `D:\qnx-work\...`) to your machine; clone `https://github.com/janitestkr-collab/medvault.git` and check out commit `576a6a9` to match this baseline tutorial.
+> **How this codelab was made**: The author provided account setup, license/install approvals, and direction on a Windows 10 PC, while AI agents (Anthropic Claude and Google Gemini) drafted the design, code, editorial diagrams, and tutorial text and ran the build, QEMU boot, deployment, and target-side QNX OS 8.0.0 commands. Adapt the example host paths (`D:\qnx800`, `D:\qnx-work\...`) to your machine; clone `https://github.com/janitestkr-collab/medvault.git` and check out commit `576a6a9` to match the baseline tutorial steps.
 
 ### What you will learn
 - Cross-compiling QNX 8.0 x86_64 binaries natively on Windows using `qnxsdp-env.bat` and `qcc -Vgcc_ntox86_64`.
@@ -87,7 +88,9 @@ QNX medvault 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
 ## Step 2: Process Architecture
 Duration: 3:00
 
-MedVault divides responsibilities into five user-space processes plus an HTTP telemetry bridge:
+MedVault divides responsibilities into five user-space processes plus an HTTP telemetry bridge, separating trusted UID `0` supervision and actuator control from unprivileged UID `1001` read-only advisory logic:
+
+![MedVault 5-Process Simplex-Inspired Architecture on QNX OS 8.0](medvault-architecture.svg)
 
 | Process | Path / IPC Name | Scheduling | Role |
 |---|---|---|---|
@@ -95,7 +98,7 @@ MedVault divides responsibilities into five user-space processes plus an HTTP te
 | `pump_rm` | `/dev/med/pump` | Default | Clamped infusion resource manager checking caller effective UID `0` (`EACCES` otherwise) |
 | `blackbox_rm` | `/dev/med/blackbox` | Default | In-memory SHA-256 hash-chained audit ring (most recent 128 events) + `slog2` mirroring |
 | `med_safetyd` | `/dev/name/local/medvault_safety` | `SCHED_FIFO` (prio 30) | Sends normal pump control commands as UID `0`; commands `KVO_SAFE` on vitals loss or hypoxia |
-| `med_advisor` | `/dev/name/local/medvault_advisor` | `SCHED_RR` (prio 8, UID 1001) | Rule-based read-only triage advisor; write opens on `/dev/med/pump` return `EACCES` |
+| `med_advisor` | `/dev/name/local/medvault_advisor` | `SCHED_RR` (prio 8, UID 1001) | Read-only triage advisor (rule-based in `576a6a9`; pure-C `8->8->3` MLP on latest `main`); write opens on `/dev/med/pump` return `EACCES` |
 
 Per the official QNX SDP 8.0 documentation ([QNX OS 8.0 Release Notes](https://www.qnx.com/developers/docs/8.0/)), the legacy Adaptive Partitioning Scheduler (APS) is not included in QNX OS 8.0, so this architecture uses `SCHED_FIFO` / `SCHED_RR` thread priorities and synchronous `MsgSend()` message passing.
 
@@ -112,6 +115,10 @@ cd medvault
 git checkout 576a6a9
 scripts\build-win.cmd
 ```
+
+The sequence below shows how `secpol_resmgr_attach()` and `ConnectClientInfoExt()` work together inside `pump_rm` to permit `med_safetyd` (UID `0`) while rejecting unprivileged callers (`med_advisor` UID `1001` or `rogue_overdose` UID `2000`) with `EACCES (13)` and recording `AUTH_DENY` in `/dev/med/blackbox`:
+
+![Caller Credential Check and EACCES Enforcement Sequence on /dev/med/pump](medvault-ipc-security.svg)
 
 Key QNX 8.0 implementation details:
 
@@ -189,6 +196,10 @@ Open `http://127.0.0.1:8080` in your host browser or run the commands directly o
 `rogue_overdose` drops to UID `2000` and attempts both `open("/dev/med/pump", O_RDWR)` and `devctl(DCMD_MED_SET_PUMP, 150.0 mL/h)`. `pump_rm` checks caller `euid == 0`, returns `EACCES` (`Permission denied`), and appends `AUTH_DENY` to `/dev/med/blackbox`.
 
 ### 2. Sending `SIGSEGV` to `vitals_rm`
+When `vitals_rm` crashes, QNX microkernel isolation keeps `pump_rm` and `med_safetyd` running while `med_safetyd` locks the pump into `KVO_SAFE` (`1.0 mL/h`) and QNX `slm` restarts only `vitals_rm` with a fresh PID:
+
+![Isolated Driver Crash, KVO Fail-Safe, and Independent SLM Restart Flow](medvault-slm-recovery.svg)
+
 On QNX OS 8.0, `slay` exits with the number of signaled processes (`1` when signaling a single `vitals_rm` process), so separate `slay` from the follow-up inspection commands instead of chaining with `&&`, and compare the `vitals_rm` PID and pump state before and after recovery:
 ```sh
 cat /dev/med/vitals && cat /dev/med/pump

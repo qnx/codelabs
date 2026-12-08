@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 1040 520" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="medvault-arch-title medvault-arch-desc" id="medvault-architecture-root">
+        <title id="medvault-arch-title">MedVault Process Isolation Architecture on QNX OS 8.0</title>
+        <desc id="medvault-arch-desc">Five isolated QNX OS 8.0 user-space processes separating trusted UID 0 supervision and pump control from the unprivileged UID 1001 pure-C MLP advisor across a secpol and euid boundary.</desc>
+        <defs>
+      <style>#medvault-architecture-root { --color-paper:   #f5f5f5;
+      --color-ink:     #2d3142;
+      --color-muted:   #4f5d75;
+      --color-accent:  #bf4520;
+      --font-sans:     'Geist', 'IBM Plex Sans', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', Georgia, serif;
+      --font-mono:     'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace; }
+      #medvault-architecture-root { font-family: var(--font-sans); color: var(--color-ink); }
+      #medvault-architecture-root .diagram-container { width: 100%; overflow-x: auto; }
+      @media print {
+#medvault-architecture-root .diagram-container { overflow-x: visible; }
+}</style>
+          <marker id="medvault-architecture-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="medvault-architecture-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="medvault-architecture-arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+
+        <!-- Clean paper background -->
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+        <!-- ZONES (drawn before arrows and nodes) -->
+        <!-- Zone 1: Trusted Control Plane -->
+        <rect x="24" y="16" width="708" height="412" rx="8" fill="#2d3142" stroke="#2d3142" stroke-width="0.8" fill-opacity="0.02" stroke-opacity="0.12"/>
+        <rect x="36" y="20" width="232" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="152" y="29" fill="#5a6580" font-size="7" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">TRUSTED CONTROL PLANE · UID 0</text>
+
+        <!-- Zone 2: Unprivileged AI Plane (med_advisor ONLY) -->
+        <rect x="756" y="16" width="260" height="172" rx="8" fill="#bf4520" stroke="#bf4520" stroke-width="0.8" stroke-dasharray="4,4" fill-opacity="0.03" stroke-opacity="0.30"/>
+        <rect x="768" y="20" width="212" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="874" y="29" fill="#bf4520" font-size="7" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">UNPRIVILEGED AI · UID 1001</text>
+
+        <!-- Zone 3: QNX Security Policy (UID 0, outside unprivileged AI plane) -->
+        <rect x="756" y="276" width="260" height="152" rx="8" fill="#2d3142" stroke="#2d3142" stroke-width="0.8" fill-opacity="0.02" stroke-opacity="0.18"/>
+        <rect x="768" y="280" width="224" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="880" y="289" fill="#5a6580" font-size="7" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">QNX SECURITY POLICY · UID 0</text>
+
+        <!-- ARROWS (drawn before boxes) -->
+        <!-- 1. vitals_rm -> med_safetyd (devctl read) -->
+        <line x1="216" y1="124" x2="296" y2="124" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#medvault-architecture-arrow)"/>
+        <rect x="232" y="104" width="48" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="256" y="113" fill="#5a6580" font-size="8" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">DEVCTL</text>
+
+        <!-- 2. med_safetyd -> pump_rm (KVO_SAFE / INFUSING command, focal accent) -->
+        <line x1="472" y1="124" x2="552" y2="124" stroke="#bf4520" stroke-width="1.4" marker-end="url(#medvault-architecture-arrow-accent)"/>
+        <rect x="484" y="104" width="56" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="512" y="113" fill="#bf4520" font-size="8" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">SET_PUMP</text>
+
+        <!-- 3. med_advisor -> pump_rm (write attempt blocked EACCES, focal accent dashed) -->
+        <line x1="796" y1="124" x2="708" y2="124" stroke="#bf4520" stroke-width="1.4" stroke-dasharray="5,4" marker-end="url(#medvault-architecture-arrow-accent)"/>
+        <rect x="724" y="104" width="56" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="752" y="113" fill="#bf4520" font-size="8" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">EACCES</text>
+
+        <!-- 4. med_advisor -> med_safetyd (read-only advisory poll over top corridor y=60) -->
+        <path d="M 896,88 V 68 Q 896,60 888,60 H 392 Q 384,60 384,68 V 88" fill="none" stroke="#4f5d75" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#medvault-architecture-arrow)"/>
+        <rect x="596" y="40" width="84" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="638" y="49" fill="#5a6580" font-size="8" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">POLL (READ)</text>
+
+        <!-- 5. QNX slm -> vitals_rm (independent restart on SIGSEGV) -->
+        <line x1="132" y1="308" x2="132" y2="164" stroke="#4f5d75" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#medvault-architecture-arrow)"/>
+        <rect x="140" y="228" width="60" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="170" y="237" fill="#5a6580" font-size="8" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">RESTART</text>
+
+        <!-- 6. telemetry_httpd -> med_safetyd (native MsgSend IPC) -->
+        <line x1="364" y1="308" x2="364" y2="164" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#medvault-architecture-arrow-link)"/>
+        <rect x="292" y="228" width="64" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="324" y="237" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">MSGSEND</text>
+
+        <!-- 7. med_safetyd -> blackbox_rm (async audit queue) -->
+        <path d="M 432,164 V 224 Q 432,232 440,232 H 584 Q 592,232 592,240 V 308" fill="none" stroke="#4f5d75" stroke-width="1" stroke-dasharray="5,4" marker-end="url(#medvault-architecture-arrow)"/>
+        <rect x="468" y="212" width="84" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="510" y="221" fill="#5a6580" font-size="8" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">ASYNC AUDIT</text>
+
+        <!-- 8. pump_rm -> blackbox_rm (AUTH_DENY / PUMP_CMD log) -->
+        <line x1="636" y1="164" x2="636" y2="308" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#medvault-architecture-arrow)"/>
+        <rect x="644" y="256" width="76" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="682" y="265" fill="#5a6580" font-size="8" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">AUTH_DENY</text>
+
+        <!-- 9. secpol.bin -> pump_rm (mount ACL enforcement, routed cleanly via center gutter) -->
+        <path d="M 796,346 H 752 Q 744,346 744,338 V 224 Q 744,216 736,216 H 684 Q 676,216 676,208 V 164" fill="none" stroke="#bf4520" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#medvault-architecture-arrow-accent)"/>
+        <rect x="754" y="228" width="72" height="12" rx="2" fill="#f5f5f5"/>
+        <text x="790" y="237" fill="#bf4520" font-size="8" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">MOUNT ACL</text>
+
+        <!-- NODES (drawn after arrows) -->
+        <!-- Node 1: vitals_rm -->
+        <rect x="48" y="88" width="168" height="76" rx="6" fill="#f5f5f5"/>
+        <rect x="48" y="88" width="168" height="76" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="56" y="94" width="44" height="12" rx="2" fill="none" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.40"/>
+        <text x="78" y="103" fill="#4f5d75" font-size="7" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">RESMGR</text>
+        <text x="132" y="130" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'IBM Plex Sans', system-ui, sans-serif" text-anchor="middle">vitals_rm</text>
+        <text x="132" y="148" fill="#4f5d75" font-size="9" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle">/dev/med/vitals · 100ms</text>
+
+        <!-- Node 2: med_safetyd (FOCAL 1) -->
+        <rect x="296" y="88" width="176" height="76" rx="6" fill="#f5f5f5"/>
+        <rect x="296" y="88" width="176" height="76" rx="6" fill="#bf4520" stroke="#bf4520" stroke-width="1.2" fill-opacity="0.08"/>
+        <rect x="304" y="94" width="48" height="12" rx="2" fill="none" stroke="#bf4520" stroke-width="0.8" stroke-opacity="0.45"/>
+        <text x="328" y="103" fill="#bf4520" font-size="7" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">FIFO 30</text>
+        <text x="384" y="130" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'IBM Plex Sans', system-ui, sans-serif" text-anchor="middle">med_safetyd</text>
+        <text x="384" y="148" fill="#4f5d75" font-size="9" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle">watchdog + KVO arbiter</text>
+
+        <!-- Node 3: pump_rm (FOCAL 2) -->
+        <rect x="552" y="88" width="156" height="76" rx="6" fill="#f5f5f5"/>
+        <rect x="552" y="88" width="156" height="76" rx="6" fill="#bf4520" stroke="#bf4520" stroke-width="1.2" fill-opacity="0.08"/>
+        <rect x="560" y="94" width="44" height="12" rx="2" fill="none" stroke="#bf4520" stroke-width="0.8" stroke-opacity="0.45"/>
+        <text x="582" y="103" fill="#bf4520" font-size="7" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">GUARD</text>
+        <text x="630" y="130" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'IBM Plex Sans', system-ui, sans-serif" text-anchor="middle">pump_rm</text>
+        <text x="630" y="148" fill="#4f5d75" font-size="9" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle">/dev/med/pump · euid 0</text>
+
+        <!-- Node 4: med_advisor (Unprivileged AI) -->
+        <rect x="796" y="88" width="196" height="76" rx="6" fill="#f5f5f5"/>
+        <rect x="796" y="88" width="196" height="76" rx="6" fill="#2d3142" stroke="#4f5d75" stroke-width="1" fill-opacity="0.03"/>
+        <rect x="804" y="94" width="52" height="12" rx="2" fill="none" stroke="#4f5d75" stroke-width="0.8" stroke-opacity="0.45"/>
+        <text x="830" y="103" fill="#4f5d75" font-size="7" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">AI · RR 8</text>
+        <text x="894" y="130" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'IBM Plex Sans', system-ui, sans-serif" text-anchor="middle">med_advisor</text>
+        <text x="894" y="148" fill="#4f5d75" font-size="9" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle">UID 1001 · pure-C 8-8-3 MLP</text>
+
+        <!-- Node 5: QNX slm -->
+        <rect x="48" y="308" width="168" height="76" rx="6" fill="#f5f5f5"/>
+        <rect x="48" y="308" width="168" height="76" rx="6" fill="#4f5d75" stroke="#5a6580" stroke-width="1" fill-opacity="0.10"/>
+        <rect x="56" y="314" width="48" height="12" rx="2" fill="none" stroke="#4f5d75" stroke-width="0.8" stroke-opacity="0.45"/>
+        <text x="80" y="323" fill="#4f5d75" font-size="7" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">QNX SLM</text>
+        <text x="132" y="350" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'IBM Plex Sans', system-ui, sans-serif" text-anchor="middle">QNX slm</text>
+        <text x="132" y="368" fill="#4f5d75" font-size="9" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle">slm -b 1 -r restart</text>
+
+        <!-- Node 6: telemetry_httpd -->
+        <rect x="296" y="308" width="176" height="76" rx="6" fill="#f5f5f5"/>
+        <rect x="296" y="308" width="176" height="76" rx="6" fill="#2d3142" stroke="#2d3142" stroke-width="1" fill-opacity="0.03" stroke-opacity="0.35"/>
+        <rect x="304" y="314" width="40" height="12" rx="2" fill="none" stroke="#2e5aa8" stroke-width="0.8" stroke-opacity="0.45"/>
+        <text x="324" y="323" fill="#2e5aa8" font-size="7" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">BRIDGE</text>
+        <text x="384" y="350" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'IBM Plex Sans', system-ui, sans-serif" text-anchor="middle">telemetry_httpd</text>
+        <text x="384" y="368" fill="#4f5d75" font-size="9" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle">127.0.0.1:8080</text>
+
+        <!-- Node 7: blackbox_rm -->
+        <rect x="552" y="308" width="156" height="76" rx="6" fill="#f5f5f5"/>
+        <rect x="552" y="308" width="156" height="76" rx="6" fill="#2d3142" stroke="#4f5d75" stroke-width="1" fill-opacity="0.05"/>
+        <rect x="560" y="314" width="36" height="12" rx="2" fill="none" stroke="#4f5d75" stroke-width="0.8" stroke-opacity="0.45"/>
+        <text x="578" y="323" fill="#4f5d75" font-size="7" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">STORE</text>
+        <text x="630" y="350" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'IBM Plex Sans', system-ui, sans-serif" text-anchor="middle">blackbox_rm</text>
+        <text x="630" y="368" fill="#4f5d75" font-size="9" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle">SHA-256 &lt;=128 + slog2</text>
+
+        <!-- Node 8: secpol.bin -->
+        <rect x="796" y="308" width="196" height="76" rx="6" fill="#f5f5f5"/>
+        <rect x="796" y="308" width="196" height="76" rx="6" fill="#2d3142" stroke="#4f5d75" stroke-width="1" fill-opacity="0.05"/>
+        <rect x="804" y="314" width="44" height="12" rx="2" fill="none" stroke="#4f5d75" stroke-width="0.8" stroke-opacity="0.45"/>
+        <text x="826" y="323" fill="#4f5d75" font-size="7" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">POLICY</text>
+        <text x="894" y="350" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'IBM Plex Sans', system-ui, sans-serif" text-anchor="middle">secpol.bin</text>
+        <text x="894" y="368" fill="#4f5d75" font-size="9" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle">u::rw g::r o::r · /proc/boot</text>
+
+        <!-- LEGEND (horizontal strip at bottom) -->
+        <line x1="24" y1="452" x2="1016" y2="452" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.12"/>
+        <text x="24" y="472" fill="#4f5d75" font-size="8" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" letter-spacing="0.14em">LEGEND</text>
+
+        <rect x="104" y="464" width="14" height="10" rx="2" fill="#bf4520" stroke="#bf4520" stroke-width="1" fill-opacity="0.08"/>
+        <text x="124" y="472" fill="#2d3142" font-size="9" font-family="'Geist', 'IBM Plex Sans', system-ui, sans-serif">Safety arbiter &amp; guarded actuator</text>
+
+        <line x1="316" y1="469" x2="344" y2="469" stroke="#bf4520" stroke-width="1.2" stroke-dasharray="5,4"/>
+        <text x="352" y="472" fill="#2d3142" font-size="9" font-family="'Geist', 'IBM Plex Sans', system-ui, sans-serif">Blocked write (EACCES) / secpol ACL</text>
+
+        <line x1="564" y1="469" x2="592" y2="469" stroke="#4f5d75" stroke-width="1.2"/>
+        <text x="600" y="472" fill="#2d3142" font-size="9" font-family="'Geist', 'IBM Plex Sans', system-ui, sans-serif">Synchronous QNX IPC / devctl</text>
+
+        <line x1="772" y1="469" x2="800" y2="469" stroke="#4f5d75" stroke-width="1" stroke-dasharray="5,4"/>
+        <text x="808" y="472" fill="#2d3142" font-size="9" font-family="'Geist', 'IBM Plex Sans', system-ui, sans-serif">Async audit / poll / SLM restart</text>
+
+        <text x="24" y="500" fill="#5a6580" font-size="8" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace">Educational architecture demo running on QNX OS 8.0 (QEMU x86_64) · 100% synthetic data · Not a certified medical device</text>
+      </svg>

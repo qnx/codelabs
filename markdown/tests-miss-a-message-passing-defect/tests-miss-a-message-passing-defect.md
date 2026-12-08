@@ -177,8 +177,9 @@ request from, and receives the reply into, one buffer.
 
 `catalogd` serves a table of three records. A client opens the name `catalog` and sends a request for a record by
 its id. The server's README says what it promises. Download it into your folder; it is the README Saboteur's run
-read, and the one its defects quote. It comes from Saboteur's repository, which holds that run's records, and `base`
-names one commit of it, so every file you download in this codelab is the one this page was tested with:
+read, and the one its defects quote. It comes from Saboteur's repository, which holds that run's records. `base`
+names one commit of that repository, so the files you download in this codelab don't change: byte for byte, they are
+the ones this page was tested with:
 
 ```bash
 base=https://raw.githubusercontent.com/Anshul-bajaj17/saboteur/dc0ae8ff76a19c52975b0f1e69dbfdd89a0a45bc/codelab3
@@ -583,8 +584,9 @@ AC002 was written from the README's contract: its quote is the sentence on reply
 
 ### Download them
 
-Download the twelve defects as patches into `run/`, from the same commit. Each is the `defect.patch` in its records,
-the AI defects under `ai/` and the baselines under `base/`:
+Download the twelve defects as patches into `run/`, from the same commit. Each one is the `defect.patch` file in
+that defect's folder of records, under `defects/catalog/ai/` for the AI defects and under `defects/catalog/base/`
+for the baselines:
 
 ```bash
 base=https://raw.githubusercontent.com/Anshul-bajaj17/saboteur/dc0ae8ff76a19c52975b0f1e69dbfdd89a0a45bc/codelab3

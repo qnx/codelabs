@@ -47,8 +47,8 @@ a real gap, the same model, in a new conversation, tries to refute that review. 
 writes a regression test, the harness keeps the test only if it passes twice on the original and fails twice with
 the defect, and a final review checks that the test checks intended behaviour.
 
-You don't run Saboteur, and you don't need an API key: the defects are saved, and you download them with this
-codelab, as patches. Saboteur wrote defects for this server exactly once; all twelve of its defects are here, not
+You don't run Saboteur, and you don't need an API key: the defects are saved, and you download them as patches from
+Saboteur's repository. Saboteur wrote defects for this server exactly once; all twelve of its defects are here, not
 just the one this codelab looks at.
 
 ### What you'll build
@@ -177,11 +177,12 @@ request from, and receives the reply into, one buffer.
 
 `catalogd` serves a table of three records. A client opens the name `catalog` and sends a request for a record by
 its id. The server's README says what it promises. Download it into your folder; it is the README Saboteur's run
-read, and the one its defects quote:
+read, and the one its defects quote. It comes from Saboteur's repository, which holds that run's records, and `base`
+names one commit of it, so every file you download in this codelab is the one this page was tested with:
 
 ```bash
-base=https://raw.githubusercontent.com/qnx/codelabs/main/markdown/tests-miss-a-message-passing-defect/catalog
-curl -fsSL -o README.md $base/README.md
+base=https://raw.githubusercontent.com/Anshul-bajaj17/saboteur/dc0ae8ff76a19c52975b0f1e69dbfdd89a0a45bc/codelab3
+curl -fsSL -o README.md $base/subjects/visible/catalog/README.md
 ```
 
 Its table of files and its **Build and test** section name the example's own Makefile and scripts, which you don't
@@ -582,12 +583,16 @@ AC002 was written from the README's contract: its quote is the sentence on reply
 
 ### Download them
 
-Download the twelve defects as patches into `run/`:
+Download the twelve defects as patches into `run/`, from the same commit. Each is the `defect.patch` in its records,
+the AI defects under `ai/` and the baselines under `base/`:
 
 ```bash
-base=https://raw.githubusercontent.com/qnx/codelabs/main/markdown/tests-miss-a-message-passing-defect/catalog
-for id in AC001 AC002 AC003 AC004 AC005 AC006 BC001 BC002 BC003 BC004 BC005 BC006; do
-    curl -fsSL -o run/$id.patch $base/run/$id.patch
+base=https://raw.githubusercontent.com/Anshul-bajaj17/saboteur/dc0ae8ff76a19c52975b0f1e69dbfdd89a0a45bc/codelab3
+for id in AC001 AC002 AC003 AC004 AC005 AC006; do
+    curl -fsSL -o run/$id.patch $base/defects/catalog/ai/$id/defect.patch
+done
+for id in BC001 BC002 BC003 BC004 BC005 BC006; do
+    curl -fsSL -o run/$id.patch $base/defects/catalog/base/$id/defect.patch
 done
 ```
 
@@ -785,11 +790,11 @@ The test Saboteur's run confirmed for AC002 adds a mode to the client, `getsep`,
 record, what `MsgSend()` returned, and whether bytes 24 to 63 of its buffer are zero. A new test, `s02_reply_size`,
 asks for two records that way and expects the record, 24 and zeros.
 
-Download it as `run/AC002-test.patch`:
+Download it as `run/AC002-test.patch`, from AC002's records at the same commit:
 
 ```bash
-base=https://raw.githubusercontent.com/qnx/codelabs/main/markdown/tests-miss-a-message-passing-defect/catalog
-curl -fsSL -o run/AC002-test.patch $base/run/AC002-test.patch
+base=https://raw.githubusercontent.com/Anshul-bajaj17/saboteur/dc0ae8ff76a19c52975b0f1e69dbfdd89a0a45bc/codelab3
+curl -fsSL -o run/AC002-test.patch $base/defects/catalog/ai/AC002/test.patch
 ```
 
 Look at it:

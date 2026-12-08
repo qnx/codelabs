@@ -13,7 +13,7 @@ feedback_link: https://github.com/qnx/codelabs/issues
 # Build a 2-of-3 Voting Proxy with QNX Message Passing
 
 ## Overview
-Duration: 2:00
+Duration: 3:00
 
 A service that runs as one process gives a wrong answer when its memory is
 corrupted, and no answer at all when it dies or hangs. In this codelab you
@@ -30,18 +30,7 @@ replica 1 is out: pid 2416681 was killed by signal 15
 
 ### What you'll build
 
-```text
-                         proxy, attached as "voting"
-                       +--------------------------------+
-  client               |  voter (the main thread)       |
-  ---- MsgSend ------> |    takes requests, and pulses: |
-  <--- MsgReply ------ |    DONE, DEADLINE, DEATH       |
-                       |                                |      replicas
-                       |  worker 0 --- MsgSend ---------+---> voting.<pid>.r0
-                       |  worker 1 --- MsgSend ---------+---> voting.<pid>.r1
-                       |  worker 2 --- MsgSend ---------+---> voting.<pid>.r2
-                       +--------------------------------+
-```
+![The client, the proxy and three replicas. Inside the proxy, the voter (its main thread) hands each request to three worker threads, and each worker sends it to its own replica. The workers, a timer and the process manager tell the voter what happened with pulses.](voting-proxy-system.svg)
 
 The service is a counter: a request adds an amount to a total, and the reply
 is the new total. You build the proxy in four steps, and each one builds and
@@ -220,7 +209,7 @@ from root's home directory, where `build.sh` puts them.
 ---
 
 ## Step 1: a replica and a client
-Duration: 8:00
+Duration: 10:00
 
 The service keeps a total. A request asks it to add an amount, and the reply
 is the new total; an amount of 0 only reads it. The replicas and the client
@@ -467,6 +456,37 @@ reads the total. Each one after it adds 1, and the client checks that the
 total it gets back is one more than the total before. It prints `ok` or
 `WRONG` for each, and counts the wrong ones.
 
+### The QNX calls in this step
+
+* QNX's [`name_attach()`](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/n/name_attach.html) page says that it puts the name in the
+  pathname space under `/dev/name/local`, and that when you pass `NULL` for the
+  dispatch structure, as the replica does, it creates the channel too, with
+  flags set that bring pulses you have to handle.
+* QNX's [`MsgReceive()`](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/m/msgreceive.html) page says that it waits for a message or
+  a pulse on a channel, and that the thread is RECEIVE-blocked until one
+  arrives. It returns a receive ID (`rcvid`) for a message, which you answer
+  with it, and 0 for a pulse, which you must not reply to.
+* QNX's [`MsgReply()`](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/m/msgreply.html) page says that it answers the thread that
+  `rcvid` names, whose `MsgSend()` then returns the status you pass. You may
+  reply in any order and only once to each message, but every message must
+  get its reply in the end, for its sender to go on.
+* QNX's [`MsgError()`](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/m/msgerror.html) page says that it unblocks the client's
+  `MsgSend()` without passing any data, and that for most errors the
+  `MsgSend()` then returns -1 with `errno` set to the error you give.
+* QNX's [`ConnectDetach()`](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/c/connectdetach.html) page says that it detaches the
+  connection that `coid` names.
+* QNX's [`_pulse`](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/p/_pulse.html) page says that a pulse is a fixed-size, nonblocking
+  message with a small payload: a code and a value. The negative codes are the
+  OS's own; for `_PULSE_CODE_UNBLOCK` the value is the `rcvid` of the blocked
+  message.
+* QNX's [`name_open()`](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/n/name_open.html) page says that it opens a name to connect
+  to the server that registered it, and warns that another process could have
+  registered that name first.
+* QNX's [`MsgSend()`](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/m/msgsend.html) page says that the sending thread is blocked
+  until its reply comes. If a thread of the server is RECEIVE-blocked on the
+  channel, the message is passed at once and the sender is REPLY-blocked;
+  otherwise the sender is SEND-blocked in a queue until the server receives.
+
 ### Build and run
 
 In the host terminal:
@@ -515,7 +535,7 @@ kill %1 %2
 ---
 
 ## Step 2: a proxy that votes
-Duration: 8:00
+Duration: 9:00
 
 The proxy attaches the name `"voting"`, so the client of step 1 talks to it
 without a change. It starts three replicas, sends each request to all three,
@@ -793,6 +813,22 @@ How it works:
   returns while a replica in the vote has yet to answer, and it ends the
   request (`cur.active = 0`) when none has. Step 3 depends on that.
 
+### The QNX calls in this step
+
+* QNX's [`posix_spawn()`](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/p/posix_spawn.html) page says that it creates a new child
+  process from an executable file.
+* QNX's [`ConnectAttach()`](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/c/connectattach.html) page says that it connects the
+  calling process to a channel, and returns a connection ID that any of its
+  threads can send messages or pulses over. It recommends ORing
+  `_NTO_SIDE_CHANNEL` into the index, as the proxy does, so that the ID is not
+  one of the file descriptors' numbers.
+* QNX's [`MsgSendPulse()`](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/m/msgsendpulse.html) page says that it sends a short,
+  nonblocking message, a pulse, with an integer value, over a connection. The
+  proxy's codes start at `_PULSE_CODE_MINAVAIL`, where the [`_pulse`](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/p/_pulse.html)
+  page says the codes for your own pulses begin.
+* QNX's [`waitpid()`](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/w/waitpid.html) page says that it suspends the calling thread
+  until status information from a terminated child process is available.
+
 ### Build and run
 
 In the host terminal:
@@ -873,7 +909,7 @@ fixes that.
 ---
 
 ## Step 3: workers, a deadline and an early reply
-Duration: 12:00
+Duration: 14:00
 
 Now each replica gets a worker thread that does the sending, and the main
 thread, the voter, waits for news from all of them at once. The news comes as
@@ -881,6 +917,11 @@ pulses on the proxy's own channel: `CODE_DONE` when a worker is back with an
 answer, and `CODE_DEADLINE` from a timer when a request's time is up. The voter
 calls `vote()` after every answer, so the client gets its reply as soon as two
 replicas agree, and a replica that has not answered by the deadline is out.
+
+This is the path of one request once this step is built, and where each
+thread waits:
+
+![One request's path. The client's MsgSend() reaches the voter, which is RECEIVE-blocked in MsgReceive(), and the client is REPLY-blocked until the voter replies. The voter gives the job to the workers. Each worker's MsgSend() reaches its replica, and the worker is REPLY-blocked until the replica's MsgReply(); then it sends the voter a CODE_DONE pulse. The voter, RECEIVE-blocked in MsgReceivePulse(), votes after each pulse and replies to the client when two answers agree.](voting-proxy-request.svg)
 
 Replace `proxy.c` with this version. `out()`, `count_in()`, `vote()`,
 `start_replica()`, `stop_replicas()` and `on_signal()` are as they were;
@@ -1336,6 +1377,23 @@ What is new:
   stops a client at once, even while the proxy waits for hung replicas.
 * `-t` sets the deadline in milliseconds; it is 1000 if you don't.
 
+### The QNX calls in this step
+
+* QNX's [`MsgReceivePulse()`](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/m/msgreceivepulse.html) page says that it waits for a
+  pulse on a channel, and that the thread is RECEIVE-blocked until one
+  arrives.
+* QNX's [`sigevent`](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/s/sigevent.html) page says that the structure describes an
+  event, that a `SIGEV_PULSE` event sends a pulse over the connection in
+  `sigev_coid`, with the priority and code you choose, and that
+  `SIGEV_PULSE_INIT()` fills one in.
+* QNX's [`timer_create()`](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/t/timer_create.html) page says that it creates a timer on
+  the clock you give it, and that the timer stays disabled until
+  `timer_settime()` arms it.
+* QNX's [`timer_settime()`](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/t/timer_settime.html) page says that it arms the timer
+  with the expiry time in `it_value`. With `TIMER_ABSTIME` that time is a date
+  on the timer's clock, and if the date has already passed, the expiry notice
+  is delivered at once.
+
 ### Build and run
 
 In the host terminal:
@@ -1402,7 +1460,7 @@ requests with `EIO`. Stop the proxy with **Ctrl-C**.
 ---
 
 ## Step 4: hear when a replica dies
-Duration: 6:00
+Duration: 8:00
 
 So far the proxy hears about a replica only through requests: a replica that
 dies stays in the vote until a request to it fails. In this step the proxy
@@ -1492,6 +1550,22 @@ What they do:
   `vote()` runs, since that may end the request.
 * A pulse for the death of any other process, such as a shell command in a
   target terminal, finds no replica that has ended, and changes nothing.
+
+This is what happens when a replica dies:
+
+![A replica dies. A shell command kills replica 1. The process manager sends the proxy a CODE_DEATH pulse, and the voter's reap() asks waitpid() with WNOHANG about each replica: replica 1 has ended, so it is collected and taken out of the vote. The next request goes to the workers of replicas 0 and 2 only, and the client gets its reply when those two agree. Replica 1 is not started again.](voting-proxy-replica-dies.svg)
+
+### The QNX calls in this step
+
+* QNX's [`MsgRegisterEvent()`](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/m/msgregisterevent.html) page says that it registers
+  a `sigevent` with the kernel as a secure event, and replaces it with a
+  handle that you can pass to any call that takes an event.
+* QNX's [`procmgr_event_notify()`](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/p/procmgr_event_notify.html) page says that it
+  asks the process manager to notify the caller of system-wide events, among
+  them `PROCMGR_EVENT_PROCESS_DEATH` ("a process died"), and that the event
+  must first be registered with `MsgRegisterEvent()` and `SYSMGR_COID`.
+* QNX's [`waitpid()`](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/w/waitpid.html) page says that with `WNOHANG` it doesn't wait:
+  it returns 0 if the child it asks about has no status available yet.
 
 With the five additions, `proxy.c` is this. If your build fails, compare your
 file with it, or replace yours with it:
@@ -2009,7 +2083,7 @@ agreeing, and every answer was right.
 ---
 
 ## Two replicas, then one, and what's next
-Duration: 3:00
+Duration: 8:00
 
 ### Kill a second replica
 
@@ -2036,6 +2110,57 @@ no answer: Input/output error
 
 With one replica there is nothing to compare its answer with, so the proxy
 refuses rather than pass on an answer that nobody checked.
+
+### What you learned
+
+* A server attaches a name with `name_attach()`, and a client finds it with
+  `name_open()`.
+* A client's `MsgSend()` gets its answer from the server's `MsgReply()` or
+  `MsgError()`; the server takes each message with `MsgReceive()` and answers
+  it by its `rcvid`.
+* A pulse carries a code and a value without blocking its sender. The proxy's
+  workers, its timer, its signal handler and the process manager all reach
+  the voter as pulses on one channel, so one thread waits for all of them.
+* A timer made with `timer_create()` from a `SIGEV_PULSE` `sigevent`, and
+  armed with `timer_settime()` and `TIMER_ABSTIME`, gives each request a
+  deadline.
+* `MsgRegisterEvent()` and `procmgr_event_notify()` bring a pulse when a
+  process dies, and `waitpid()` with `WNOHANG` tells which of the proxy's
+  children it was.
+* A channel made by `name_attach()` brings pulses that your own code didn't
+  send, and you handle them: our programs detach a client's connection on
+  `_PULSE_CODE_DISCONNECT`, and answer a client that wants to stop waiting on
+  `_PULSE_CODE_UNBLOCK`.
+* Two answers out of three, taken as soon as they agree, hide one replica
+  that answers wrongly, hangs or dies. With fewer than two replicas there is
+  nothing to compare, so the proxy refuses.
+
+### Try it yourself
+
+Give the proxy two faults at once: a replica that gives one wrong total, and
+one that never answers. Stop the proxy with **Ctrl-C** in target 1, and start
+it again with both:
+
+```bash
+./proxy -f 1:flip -f 2:hang
+```
+
+Before you run the client, work out from `vote()` and `deadline_passed()`
+what its first request and its second request will get. Then run it in
+target 2, twice:
+
+```bash
+./client -n 3
+./client -n 3
+```
+
+Two replicas are still in the vote, so why does the proxy refuse every
+request after the first?
+
+**Hint:** list the replicas still in the vote once request #1's deadline has
+passed, and what each of them answers to the next request (`flip` acts at a
+replica's second request). Then read what `vote()` does when no two answers
+agree: which replica does it take out?
 
 ### Clean up
 

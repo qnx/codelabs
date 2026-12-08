@@ -273,6 +273,7 @@ Duration: 1:00
 | aarch64 boot stops at "Mounting file systems" | The disk driver is missing: install `com.qnx.qnx800.target.driver.virtio.devb` and rebuild |
 | Timed out waiting for the tests | Look at the end of `out/boot-console.log` to see where boot stopped. Raise `QSP_BOOT_TIMEOUT` on slow machines |
 | Remove the test hooks from a project | `scripts/boot-test.sh --clean <project>`, then rebuild |
+| Edits you made to files in `output/build` are gone after the boot test | Adding the test hooks changes `local/snippets`, so `mkqnximage` regenerates `output/build` from the SDP's templates. Put the edits in your own build script and pass it as `QSP_BUILD_CMD`, so the booted image is built the same way as the one you ship |
  
 To check every step of this codelab on your machine in one go, run `scripts/quickstart-check.sh --arm` from the repository: it repeats them in a fresh folder and reports the first one that fails.
  
@@ -290,4 +291,3 @@ scripts/audit-image.sh ~/qnx/vms/qemu-x86 out && xdg-open out/report.html
  
 * [qnx-security-pipeline README](https://github.com/delightverse/qnx-security-pipeline#readme)
 * [Sample reports](https://delightverse.github.io/qnx-security-pipeline/) from QNX's x86_64 and aarch64 demo images
- 

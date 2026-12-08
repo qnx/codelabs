@@ -1,0 +1,26 @@
+{
+  "environment": "web",
+  "format": "html",
+  "prefix": "https://storage.googleapis.com",
+  "mainga": "UA-49880327-14",
+  "updated": "2026-12-08T10:24:41-05:00",
+  "id": "qnx-safety-supervisor-untrusted-ai",
+  "duration": 90,
+  "title": "A 1 kHz safety loop that survives its own drivers and an untrusted AI, on QNX 8.0",
+  "authors": "Alex Adeyemi Owoade",
+  "summary": "Run a 1 kHz safety loop next to an untrusted AI process on QNX 8.0, break the drivers and the controller on purpose, contain 17 attacks with uids, abilities, a priority ceiling and a secure security policy, and prove it all with a kernel trace.",
+  "source": "./markdown/qnx-safety-supervisor-untrusted-ai/qnx-safety-supervisor-untrusted-ai.md",
+  "theme": "",
+  "status": [
+    "published"
+  ],
+  "category": [
+    "security",
+    "real-time"
+  ],
+  "tags": [
+    "advanced"
+  ],
+  "feedback": "https://github.com/alexowoade/pulseguard-rt/issues",
+  "url": "qnx-safety-supervisor-untrusted-ai"
+}

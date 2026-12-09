@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640" width="960" height="640" role="img" aria-labelledby="t d">
+<title id="t">One call of our epoll_wait()</title>
+<desc id="d">Each round: fire the due timers (step 4); work out how long to wait, the time left of the timeout, cut short by the next timer (step 4); run poll() on the whole list. If poll() fails, return -1 with its errno, EINTR among them. Otherwise collect at most maxevents ready descriptors, starting after the last one reported, and drop the ones closed without EPOLL_CTL_DEL. If any were collected, return their number; if the timeout is over, return 0; otherwise go round again.</desc>
+<defs>
+<marker id="aink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#202124"/></marker>
+<marker id="ablue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a73e8"/></marker>
+<marker id="agreen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#188038"/></marker>
+<marker id="ared" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c5221f"/></marker>
+<marker id="amuted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5f6368"/></marker>
+</defs>
+<rect width="960" height="640" fill="#ffffff"/>
+<text x="440.0" y="30" text-anchor="middle" fill="#202124" style="font-family:'Roboto Mono',Consolas,'DejaVu Sans Mono',monospace;font-size:15px;font-weight:600">epoll_wait(epfd, events, maxevents, timeout)</text>
+<polyline points="440.0,40 440.0,62" fill="none" stroke="#202124" stroke-width="1.8" marker-end="url(#aink)"/>
+<rect x="230" y="66" width="420" height="60" rx="8" fill="#fef7e0" stroke="#e37400" stroke-width="1.5"/>
+<text x="246" y="90" text-anchor="start" fill="#202124" style="font-family:'Roboto Mono',Consolas,'DejaVu Sans Mono',monospace;font-size:14px;font-weight:600">fire_due_timers()</text>
+<text x="246" y="112" text-anchor="start" fill="#5f6368" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px">write an expiry into each due timer, once the last was read</text>
+<text x="638" y="90" text-anchor="end" fill="#e37400" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px">step 4</text>
+<polyline points="440.0,126 440.0,146" fill="none" stroke="#202124" stroke-width="1.8" marker-end="url(#aink)"/>
+<rect x="230" y="150" width="420" height="60" rx="8" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.5"/>
+<text x="246" y="174" text-anchor="start" fill="#202124" style="font-family:'Roboto Mono',Consolas,'DejaVu Sans Mono',monospace;font-size:14px;font-weight:600">wait = time_left(start, timeout)</text>
+<text x="246" y="196" text-anchor="start" fill="#e37400" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px">cut short at the next timer's due time</text>
+<text x="638" y="196" text-anchor="end" fill="#e37400" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px">step 4</text>
+<polyline points="440.0,210 440.0,230" fill="none" stroke="#202124" stroke-width="1.8" marker-end="url(#aink)"/>
+<rect x="230" y="234" width="420" height="50" rx="8" fill="#e8f0fe" stroke="#1a73e8" stroke-width="2"/>
+<text x="440.0" y="265" text-anchor="middle" fill="#202124" style="font-family:'Roboto Mono',Consolas,'DejaVu Sans Mono',monospace;font-size:14px;font-weight:600">poll(the whole interest list, wait)</text>
+<polyline points="650,259 720,259" fill="none" stroke="#c5221f" stroke-width="1.8" marker-end="url(#ared)"/>
+<text x="658" y="250" text-anchor="start" fill="#c5221f" style="font-family:'Roboto Mono',Consolas,'DejaVu Sans Mono',monospace;font-size:13px">-1</text>
+<rect x="724" y="234" width="230" height="50" rx="8" fill="#fce8e6" stroke="#c5221f" stroke-width="1.5"/>
+<text x="839" y="256" text-anchor="middle" fill="#202124" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px">return -1, poll()'s errno</text>
+<text x="839" y="274" text-anchor="middle" fill="#5f6368" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px">(EINTR too)</text>
+<polyline points="440.0,284 440.0,304" fill="none" stroke="#202124" stroke-width="1.8" marker-end="url(#aink)"/>
+<rect x="230" y="308" width="420" height="82" rx="8" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.5"/>
+<text x="246" y="332" text-anchor="start" fill="#202124" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;font-weight:600">collect the ready ones</text>
+<text x="246" y="354" text-anchor="start" fill="#5f6368" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px">at most maxevents, starting at in-&gt;next</text>
+<text x="246" y="374" text-anchor="start" fill="#5f6368" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px">drop the ones poll() marked POLLNVAL</text>
+<polyline points="440.0,390 440.0,414" fill="none" stroke="#202124" stroke-width="1.8" marker-end="url(#aink)"/>
+<rect x="290" y="418" width="300" height="44" rx="22" fill="#ffffff" stroke="#202124" stroke-width="1.5"/>
+<text x="440.0" y="445" text-anchor="middle" fill="#202124" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;font-weight:600">collected any?</text>
+<polyline points="590,440 720,440" fill="none" stroke="#188038" stroke-width="1.8" marker-end="url(#agreen)"/>
+<text x="610" y="432" text-anchor="start" fill="#188038" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px">yes</text>
+<rect x="724" y="418" width="230" height="44" rx="8" fill="#e6f4ea" stroke="#188038" stroke-width="1.5"/>
+<text x="839" y="445" text-anchor="middle" fill="#202124" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px">return their number</text>
+<polyline points="440.0,462 440.0,486" fill="none" stroke="#202124" stroke-width="1.8" marker-end="url(#aink)"/>
+<text x="448.0" y="478" text-anchor="start" fill="#5f6368" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px">no</text>
+<rect x="290" y="490" width="300" height="44" rx="22" fill="#ffffff" stroke="#202124" stroke-width="1.5"/>
+<text x="440.0" y="517" text-anchor="middle" fill="#202124" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;font-weight:600">timeout over?</text>
+<polyline points="590,512 720,512" fill="none" stroke="#188038" stroke-width="1.8" marker-end="url(#agreen)"/>
+<text x="610" y="504" text-anchor="start" fill="#188038" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px">yes</text>
+<rect x="724" y="490" width="230" height="44" rx="8" fill="#e6f4ea" stroke="#188038" stroke-width="1.5"/>
+<text x="839" y="517" text-anchor="middle" fill="#202124" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px">return 0</text>
+<polyline points="290,512 170,512 170,96 226,96" fill="none" stroke="#5f6368" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#amuted)"/>
+<text x="282" y="504" text-anchor="end" fill="#5f6368" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px">no</text>
+<text x="158" y="300" text-anchor="end" fill="#5f6368" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px">round again</text>
+<text x="158" y="318" text-anchor="end" fill="#5f6368" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px">(woken for a timer,</text>
+<text x="158" y="334" text-anchor="end" fill="#5f6368" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px">or only closed ones)</text>
+<text x="480" y="600" text-anchor="middle" fill="#5f6368" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px">Orange: added in step 4. A timeout of -1 is never over; 0 is over at once.</text>
+</svg>

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg viewBox="0 0 960 460" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="medvault-slm-title medvault-slm-desc" id="medvault-slm-recovery-root">
+<svg viewBox="0 0 1136 536" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="medvault-slm-title medvault-slm-desc" id="medvault-slm-recovery-root">
         <title id="medvault-slm-title">MedVault SIGSEGV Fail-Safe and SLM Restart Flow</title>
         <desc id="medvault-slm-desc">Flow showing how a SIGSEGV in vitals_rm triggers med_safetyd to lock pump_rm to KVO_SAFE 1.0 mL/h while QNX slm restarts only vitals_rm with a new PID and pump_rm plus med_safetyd keep unchanged PIDs.</desc>
         <defs>
@@ -23,102 +23,103 @@
         <rect width="100%" height="100%" fill="#f5f5f5"/>
 
         <!-- Zone: Parallel Fault Response -->
-        <rect x="268" y="24" width="424" height="332" rx="8" fill="#2d3142" stroke="#2d3142" stroke-width="0.8" fill-opacity="0.02" stroke-opacity="0.12"/>
-        <rect x="280" y="28" width="220" height="12" rx="2" fill="#f5f5f5"/>
-        <text x="390" y="37" fill="#5a6580" font-size="7" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.14em">CONTAINED USER-SPACE RESPONSE</text>
+        <rect x="304" y="24" width="536" height="372" rx="8" fill="#2d3142" stroke="#2d3142" stroke-width="0.8" fill-opacity="0.02" stroke-opacity="0.14"/>
+        <rect x="316" y="32" width="256" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="444" y="43" fill="#4f5d75" font-size="10" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">CONTAINED USER-SPACE RESPONSE</text>
 
         <!-- ARROWS (drawn before boxes) -->
         <!-- 1. SIGSEGV -> Top branch (med_safetyd) -->
-        <path d="M 204,176 H 240 Q 248,176 248,168 V 116 Q 248,108 256,108 H 292" fill="none" stroke="#bf4520" stroke-width="1.4" marker-end="url(#medvault-slm-recovery-arrow-accent)"/>
-        <rect x="208" y="88" width="76" height="12" rx="2" fill="#f5f5f5"/>
-        <text x="246" y="97" fill="#bf4520" font-size="8" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">READ FAILS</text>
+        <path d="M 232,200 H 268 Q 276,200 276,192 V 128 Q 276,120 284,120 H 332" fill="none" stroke="#bf4520" stroke-width="1.5" marker-end="url(#medvault-slm-recovery-arrow-accent)"/>
+        <rect x="224" y="98" width="92" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="270" y="109" fill="#bf4520" font-size="10" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.04em">READ FAILS</text>
 
         <!-- 2. SIGSEGV -> Bottom branch (QNX slm) -->
-        <path d="M 204,204 H 240 Q 248,204 248,212 V 276 Q 248,284 256,284 H 292" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#medvault-slm-recovery-arrow)"/>
-        <rect x="208" y="292" width="76" height="12" rx="2" fill="#f5f5f5"/>
-        <text x="246" y="301" fill="#5a6580" font-size="8" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">EXIT EVENT</text>
+        <path d="M 232,228 H 268 Q 276,228 276,236 V 308 Q 276,316 284,316 H 332" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#medvault-slm-recovery-arrow)"/>
+        <rect x="224" y="324" width="92" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="270" y="335" fill="#4f5d75" font-size="10" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.04em">EXIT EVENT</text>
 
         <!-- 3. med_safetyd -> pump_rm KVO_SAFE -->
-        <line x1="452" y1="108" x2="516" y2="108" stroke="#bf4520" stroke-width="1.4" marker-end="url(#medvault-slm-recovery-arrow-accent)"/>
-        <rect x="456" y="88" width="56" height="12" rx="2" fill="#f5f5f5"/>
-        <text x="484" y="97" fill="#bf4520" font-size="8" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">FAULT_KVO</text>
+        <line x1="536" y1="120" x2="624" y2="120" stroke="#bf4520" stroke-width="1.5" marker-end="url(#medvault-slm-recovery-arrow-accent)"/>
+        <rect x="540" y="98" width="80" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="580" y="109" fill="#bf4520" font-size="10" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.04em">FAULT_KVO</text>
 
         <!-- 4. QNX slm -> new vitals_rm PID -->
-        <line x1="452" y1="284" x2="516" y2="284" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#medvault-slm-recovery-arrow)"/>
-        <rect x="456" y="264" width="56" height="12" rx="2" fill="#f5f5f5"/>
-        <text x="484" y="273" fill="#5a6580" font-size="8" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">SPAWN PID</text>
+        <line x1="536" y1="316" x2="624" y2="316" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#medvault-slm-recovery-arrow)"/>
+        <rect x="540" y="294" width="80" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="580" y="305" fill="#4f5d75" font-size="10" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.04em">SPAWN PID</text>
 
         <!-- 5. pump_rm KVO -> Resume node -->
-        <path d="M 672,108 H 716 Q 724,108 724,116 V 168 Q 724,176 732,176 H 760" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#medvault-slm-recovery-arrow)"/>
-        <rect x="688" y="88" width="68" height="12" rx="2" fill="#f5f5f5"/>
-        <text x="722" y="97" fill="#5a6580" font-size="8" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">SAME PID</text>
+        <path d="M 812,120 H 856 Q 864,120 864,128 V 192 Q 864,200 872,200 H 908" fill="none" stroke="#4f5d75" stroke-width="1.3" marker-end="url(#medvault-slm-recovery-arrow)"/>
+        <rect x="820" y="98" width="76" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="858" y="109" fill="#4f5d75" font-size="10" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.04em">SAME PID</text>
 
         <!-- 6. new vitals_rm -> Resume node -->
-        <path d="M 672,284 H 716 Q 724,284 724,276 V 212 Q 724,204 732,204 H 760" fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#medvault-slm-recovery-arrow-link)"/>
-        <rect x="684" y="292" width="76" height="12" rx="2" fill="#f5f5f5"/>
-        <text x="722" y="301" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.06em">LIVE SEQ</text>
+        <path d="M 812,316 H 856 Q 864,316 864,308 V 236 Q 864,228 872,228 H 908" fill="none" stroke="#2e5aa8" stroke-width="1.3" marker-end="url(#medvault-slm-recovery-arrow-link)"/>
+        <rect x="820" y="324" width="76" height="14" rx="2" fill="#f5f5f5"/>
+        <text x="858" y="335" fill="#2e5aa8" font-size="10" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.04em">LIVE SEQ</text>
 
         <!-- NODES -->
         <!-- Node 1: Trigger SIGSEGV -->
-        <rect x="28" y="152" width="176" height="76" rx="6" fill="#f5f5f5"/>
-        <rect x="28" y="152" width="176" height="76" rx="6" fill="#bf4520" stroke="#bf4520" stroke-width="1.2" fill-opacity="0.08"/>
-        <rect x="36" y="158" width="44" height="12" rx="2" fill="none" stroke="#bf4520" stroke-width="0.8" stroke-opacity="0.45"/>
-        <text x="58" y="167" fill="#bf4520" font-size="7" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">FAULT</text>
-        <text x="116" y="194" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'IBM Plex Sans', system-ui, sans-serif" text-anchor="middle">SIGSEGV vitals_rm</text>
-        <text x="116" y="212" fill="#4f5d75" font-size="9" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle">slay -s SEGV · rc=1</text>
+        <rect x="28" y="172" width="204" height="84" rx="6" fill="#f5f5f5"/>
+        <rect x="28" y="172" width="204" height="84" rx="6" fill="#bf4520" stroke="#bf4520" stroke-width="1.3" fill-opacity="0.08"/>
+        <rect x="36" y="178" width="52" height="16" rx="2" fill="none" stroke="#bf4520" stroke-width="0.8" stroke-opacity="0.45"/>
+        <text x="62" y="190" fill="#bf4520" font-size="10" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.04em">FAULT</text>
+        <text x="130" y="218" fill="#2d3142" font-size="14" font-weight="600" font-family="'Geist', 'IBM Plex Sans', system-ui, sans-serif" text-anchor="middle">SIGSEGV vitals_rm</text>
+        <text x="130" y="240" fill="#4f5d75" font-size="11" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle">slay -s SEGV · rc=1</text>
 
         <!-- Node 2: med_safetyd detects loss -->
-        <rect x="292" y="68" width="160" height="80" rx="6" fill="#f5f5f5"/>
-        <rect x="292" y="68" width="160" height="80" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
-        <rect x="300" y="74" width="48" height="12" rx="2" fill="none" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.40"/>
-        <text x="324" y="83" fill="#4f5d75" font-size="7" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">FIFO 30</text>
-        <text x="372" y="110" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'IBM Plex Sans', system-ui, sans-serif" text-anchor="middle">med_safetyd</text>
-        <text x="372" y="128" fill="#4f5d75" font-size="9" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle">PID unchanged</text>
+        <rect x="332" y="76" width="204" height="84" rx="6" fill="#f5f5f5"/>
+        <rect x="332" y="76" width="204" height="84" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="340" y="82" width="60" height="16" rx="2" fill="none" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.40"/>
+        <text x="370" y="94" fill="#4f5d75" font-size="10" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.04em">FIFO 30</text>
+        <text x="434" y="122" fill="#2d3142" font-size="14" font-weight="600" font-family="'Geist', 'IBM Plex Sans', system-ui, sans-serif" text-anchor="middle">med_safetyd</text>
+        <text x="434" y="144" fill="#4f5d75" font-size="11" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle">PID unchanged</text>
 
         <!-- Node 3: pump_rm KVO_SAFE (FOCAL 2) -->
-        <rect x="516" y="68" width="156" height="80" rx="6" fill="#f5f5f5"/>
-        <rect x="516" y="68" width="156" height="80" rx="6" fill="#bf4520" stroke="#bf4520" stroke-width="1.2" fill-opacity="0.08"/>
-        <rect x="524" y="74" width="52" height="12" rx="2" fill="none" stroke="#bf4520" stroke-width="0.8" stroke-opacity="0.45"/>
-        <text x="550" y="83" fill="#bf4520" font-size="7" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">SAFE MODE</text>
-        <text x="594" y="110" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'IBM Plex Sans', system-ui, sans-serif" text-anchor="middle">KVO_SAFE 1.0 mL/h</text>
-        <text x="594" y="128" fill="#4f5d75" font-size="9" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle">pump_rm PID unchanged</text>
+        <rect x="624" y="76" width="188" height="84" rx="6" fill="#f5f5f5"/>
+        <rect x="624" y="76" width="188" height="84" rx="6" fill="#bf4520" stroke="#bf4520" stroke-width="1.3" fill-opacity="0.08"/>
+        <rect x="632" y="82" width="76" height="16" rx="2" fill="none" stroke="#bf4520" stroke-width="0.8" stroke-opacity="0.45"/>
+        <text x="670" y="94" fill="#bf4520" font-size="10" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.04em">SAFE MODE</text>
+        <text x="718" y="122" fill="#2d3142" font-size="14" font-weight="600" font-family="'Geist', 'IBM Plex Sans', system-ui, sans-serif" text-anchor="middle">KVO_SAFE 1.0 mL/h</text>
+        <text x="718" y="144" fill="#4f5d75" font-size="11" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle">pump_rm PID unchanged</text>
 
         <!-- Node 4: QNX SLM -->
-        <rect x="292" y="244" width="160" height="80" rx="6" fill="#f5f5f5"/>
-        <rect x="292" y="244" width="160" height="80" rx="6" fill="#4f5d75" stroke="#5a6580" stroke-width="1" fill-opacity="0.10"/>
-        <rect x="300" y="250" width="48" height="12" rx="2" fill="none" stroke="#4f5d75" stroke-width="0.8" stroke-opacity="0.45"/>
-        <text x="324" y="259" fill="#4f5d75" font-size="7" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">QNX SLM</text>
-        <text x="372" y="286" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'IBM Plex Sans', system-ui, sans-serif" text-anchor="middle">slm -b 1 -r restart</text>
-        <text x="372" y="304" fill="#4f5d75" font-size="9" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle">no SLM:depend on vitals</text>
+        <rect x="332" y="272" width="204" height="84" rx="6" fill="#f5f5f5"/>
+        <rect x="332" y="272" width="204" height="84" rx="6" fill="#4f5d75" stroke="#5a6580" stroke-width="1" fill-opacity="0.10"/>
+        <rect x="340" y="278" width="60" height="16" rx="2" fill="none" stroke="#4f5d75" stroke-width="0.8" stroke-opacity="0.45"/>
+        <text x="370" y="290" fill="#4f5d75" font-size="10" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.04em">QNX SLM</text>
+        <text x="434" y="318" fill="#2d3142" font-size="14" font-weight="600" font-family="'Geist', 'IBM Plex Sans', system-ui, sans-serif" text-anchor="middle">slm -b 1 -r restart</text>
+        <text x="434" y="340" fill="#4f5d75" font-size="11" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle">no SLM:depend on vitals</text>
 
         <!-- Node 5: New vitals_rm PID -->
-        <rect x="516" y="244" width="156" height="80" rx="6" fill="#f5f5f5"/>
-        <rect x="516" y="244" width="156" height="80" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
-        <rect x="524" y="250" width="52" height="12" rx="2" fill="none" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.40"/>
-        <text x="550" y="259" fill="#4f5d75" font-size="7" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">RECOVERED</text>
-        <text x="594" y="286" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'IBM Plex Sans', system-ui, sans-serif" text-anchor="middle">vitals_rm (New PID)</text>
-        <text x="594" y="304" fill="#4f5d75" font-size="9" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle">VITALS_PID_NEW logged</text>
+        <rect x="624" y="272" width="188" height="84" rx="6" fill="#f5f5f5"/>
+        <rect x="624" y="272" width="188" height="84" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+        <rect x="632" y="278" width="76" height="16" rx="2" fill="none" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.40"/>
+        <text x="670" y="290" fill="#4f5d75" font-size="10" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.04em">RECOVERED</text>
+        <text x="718" y="318" fill="#2d3142" font-size="14" font-weight="600" font-family="'Geist', 'IBM Plex Sans', system-ui, sans-serif" text-anchor="middle">vitals_rm (New PID)</text>
+        <text x="718" y="340" fill="#4f5d75" font-size="11" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle">VITALS_PID_NEW logged</text>
 
         <!-- Node 6: Verified Nominal Resume -->
-        <rect x="760" y="152" width="176" height="76" rx="6" fill="#f5f5f5"/>
-        <rect x="760" y="152" width="176" height="76" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1.2"/>
-        <rect x="768" y="158" width="52" height="12" rx="2" fill="none" stroke="#2e5aa8" stroke-width="0.8" stroke-opacity="0.45"/>
-        <text x="794" y="167" fill="#2e5aa8" font-size="7" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.08em">VERIFIED</text>
-        <text x="848" y="194" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'IBM Plex Sans', system-ui, sans-serif" text-anchor="middle">INFUSING 10.0 mL/h</text>
-        <text x="848" y="212" fill="#4f5d75" font-size="9" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle">if reset_hold_kvo == 0</text>
+        <rect x="908" y="172" width="200" height="84" rx="6" fill="#f5f5f5"/>
+        <rect x="908" y="172" width="200" height="84" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1.3"/>
+        <rect x="916" y="178" width="68" height="16" rx="2" fill="none" stroke="#2e5aa8" stroke-width="0.8" stroke-opacity="0.45"/>
+        <text x="950" y="190" fill="#2e5aa8" font-size="10" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle" letter-spacing="0.04em">VERIFIED</text>
+        <text x="1008" y="218" fill="#2d3142" font-size="14" font-weight="600" font-family="'Geist', 'IBM Plex Sans', system-ui, sans-serif" text-anchor="middle">INFUSING 10.0 mL/h</text>
+        <text x="1008" y="240" fill="#4f5d75" font-size="11" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" text-anchor="middle">if reset_hold_kvo == 0</text>
 
         <!-- LEGEND -->
-        <line x1="24" y1="392" x2="936" y2="392" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.12"/>
-        <text x="24" y="412" fill="#4f5d75" font-size="8" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" letter-spacing="0.14em">LEGEND</text>
+        <line x1="24" y1="424" x2="1112" y2="424" stroke="#2d3142" stroke-width="0.8" stroke-opacity="0.14"/>
+        <text x="24" y="452" fill="#4f5d75" font-size="10" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace" letter-spacing="0.10em">LEGEND</text>
 
-        <rect x="104" y="404" width="14" height="10" rx="2" fill="#bf4520" stroke="#bf4520" stroke-width="1" fill-opacity="0.08"/>
-        <text x="124" y="412" fill="#2d3142" font-size="9" font-family="'Geist', 'IBM Plex Sans', system-ui, sans-serif">Injected crash &amp; KVO_SAFE interlock</text>
+        <rect x="104" y="442" width="14" height="12" rx="2" fill="#bf4520" stroke="#bf4520" stroke-width="1" fill-opacity="0.08"/>
+        <text x="126" y="452" fill="#2d3142" font-size="11" font-family="'Geist', 'IBM Plex Sans', system-ui, sans-serif">Injected crash &amp; KVO_SAFE interlock</text>
 
-        <rect x="340" y="404" width="14" height="10" rx="2" fill="#4f5d75" stroke="#5a6580" stroke-width="1" fill-opacity="0.10"/>
-        <text x="360" y="412" fill="#2d3142" font-size="9" font-family="'Geist', 'IBM Plex Sans', system-ui, sans-serif">QNX System Launch &amp; Monitor (slm)</text>
+        <rect x="380" y="442" width="14" height="12" rx="2" fill="#4f5d75" stroke="#5a6580" stroke-width="1" fill-opacity="0.10"/>
+        <text x="402" y="452" fill="#2d3142" font-size="11" font-family="'Geist', 'IBM Plex Sans', system-ui, sans-serif">QNX System Launch &amp; Monitor (slm)</text>
 
-        <line x1="572" y1="409" x2="600" y2="409" stroke="#2e5aa8" stroke-width="1.2"/>
-        <text x="608" y="412" fill="#2d3142" font-size="9" font-family="'Geist', 'IBM Plex Sans', system-ui, sans-serif">Live telemetry resumes nominal flow</text>
+        <line x1="664" y1="448" x2="696" y2="448" stroke="#2e5aa8" stroke-width="1.4"/>
+        <text x="704" y="452" fill="#2d3142" font-size="11" font-family="'Geist', 'IBM Plex Sans', system-ui, sans-serif">Live telemetry resumes nominal flow</text>
 
-        <text x="24" y="440" fill="#5a6580" font-size="8" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace">Regular supervision auto-resumes when reset_hold_kvo == 0; failed operator resets latch KVO_SAFE until clean reset</text>
+        <text x="24" y="484" fill="#4f5d75" font-size="11" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace">Regular supervision auto-resumes when reset_hold_kvo == 0; failed operator resets latch KVO_SAFE until clean reset</text>
+        <text x="24" y="508" fill="#4f5d75" font-size="11" font-family="'Geist Mono', 'IBM Plex Mono', ui-monospace, monospace">Educational architecture demo on QNX OS 8.0 (QEMU x86_64) · 100% synthetic data · Not a certified medical device</text>
       </svg>

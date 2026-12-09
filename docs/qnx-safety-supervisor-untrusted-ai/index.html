@@ -1,0 +1,256 @@
+
+<!doctype html>
+
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, minimum-scale=1.0, initial-scale=1.0, user-scalable=yes">
+  <meta name="theme-color" content="#4F7DC9">
+  <meta charset="UTF-8">
+  <title>A 1 kHz safety loop that survives its own drivers and an untrusted AI, on QNX 8.0</title>
+  <link rel="stylesheet" href="//fonts.googleapis.com/css?family=Source+Code+Pro:400|Roboto:400,300,400italic,500,700|Roboto+Mono">
+  <link rel="stylesheet" href="//fonts.googleapis.com/icon?family=Material+Icons">
+  <link rel="stylesheet" href="https://storage.googleapis.com/claat-public/codelab-elements.css">
+  <style>
+    .success {
+      color: #1e8e3e;
+    }
+    .error {
+      color: red;
+    }
+  </style>
+</head>
+<body>
+  <google-codelab-analytics gaid="UA-49880327-14"></google-codelab-analytics>
+  <google-codelab codelab-gaid=""
+                  id="qnx-safety-supervisor-untrusted-ai"
+                  title="A 1 kHz safety loop that survives its own drivers and an untrusted AI, on QNX 8.0"
+                  environment="web"
+                  feedback-link="https://github.com/alexowoade/pulseguard-rt/issues">
+    
+      <google-codelab-step label="Overview" duration="3">
+        <p><strong>Target:</strong> QNX Neutrino 8.0, x86_64 under QEMU/KVM (no hardware needed) <strong>Time:</strong> about 90 minutes <strong>You need:</strong> QNX SDP 8.0 (free licence), a Linux host with KVM, Python 3 with numpy, gcc <strong>Repository: </strong><code>https://github.com/alexowoade/pulseguard-rt</code></p>
+<h2 is-upgraded>What you will build and prove</h2>
+<p>You will run five QNX processes that control a simulated robot joint, then break them on purpose and watch the kernel trace show what happened:</p>
+<ol type="1">
+<li>Kill, deadlock and spin the joint driver. Torque goes off within 2.5 ms of the driver going silent, and the driver is replaced without a reboot.</li>
+<li>Kill and freeze the safety controller. The simulated drive&#39;s own watchdog cuts torque, and the supervisor replaces the controller.</li>
+<li>Let an &#34;AI&#34; process burn 100% CPU. The 1 kHz loop misses nothing.</li>
+<li>Treat the AI process as compromised. It tries 17 attacks. On a default image 16 are refused by uids and <code>procmgr_ability()</code>, and one gets through. On a fully secure image with a priority ceiling, all 17 are refused, and the kernel refuses some of them before any server code runs.</li>
+<li>Train the AI on data from the same C model that runs on the target, and compare it honestly with two plain detectors.</li>
+</ol>
+<p>Each module ends with a checkpoint command and the output to expect. The numbers you see will differ slightly from these; the shapes should not.</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="The target image" duration="8">
+        <p>Build a small x86_64 QEMU image and boot it.</p>
+<pre><code language="language-bash" class="language-bash">source ~/qnx800/qnxsdp-env.sh
+mkdir -p ~/qnx800/images/pulseguard-qemu &amp;&amp; cd ~/qnx800/images/pulseguard-qemu
+mkqnximage --noprompt --type=qemu --arch=x86_64 --hostname=pulseguard \
+  --data-size=256 --data-inodes=24000 --ssh-ident=&#34;$HOME/.ssh/id_ed25519.pub&#34; --build
+</code></pre>
+<p>Boot it from the disk image, with one flag that matters for every timing number later:</p>
+<pre><code language="language-bash" class="language-bash">qemu-system-x86_64 --enable-kvm -cpu host -overcommit cpu-pm=on -smp 2 -m 1024M -nographic \
+  -drive file=output/disk-qemu.vmdk,format=vmdk,if=ide,id=drv0 \
+  -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 \
+  -netdev user,id=net0,hostfwd=tcp::2222-:22 -device virtio-net-pci,netdev=net0
+</code></pre>
+<p><strong>Gotcha: idle virtual CPUs wake late.</strong> Without <code>-overcommit cpu-pm=on</code>, every idle halt of a virtual CPU exits to the host. The wake-up can take milliseconds. In our measurements an idle QNX guest showed 2.7 ms period spikes, and they vanished as soon as the virtual CPUs stayed busy. The flag keeps the halt inside the guest. It also makes each vCPU use a full host core.</p>
+<p><strong>Gotcha: guest-to-host UDP.</strong> Do not add <code>hostfwd=udp::9001-:9001</code>. QEMU already routes guest UDP to <code>10.0.2.2</code>, and a hostfwd would take port 9001 away from the cockpit on the host.</p>
+<p><strong>Checkpoint 1</strong></p>
+<pre><code language="language-bash" class="language-bash">ssh -p 2222 root@127.0.0.1 &#39;uname -a; pidin info | head -3; which tracelogger&#39;
+</code></pre>
+<p>Expect <code>QNX pulseguard 8.0.0 ... x86_64</code>, two CPUs, and <code>/system/bin/tracelogger</code>.</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="Build, deploy, look around" duration="8">
+        <pre><code language="language-bash" class="language-bash">git clone https://github.com/alexowoade/pulseguard-rt &amp;&amp; cd pulseguard-rt
+make all deploy
+ssh -p 2222 root@127.0.0.1 &#39;nohup /data/pulseguard/bin/supervisor &gt; /tmp/pg.log 2&gt;&amp;1 &lt; /dev/null &amp; sleep 3; cat /tmp/pg.log&#39;
+</code></pre>
+<p><code>make all</code> builds with <code>-Werror</code>. <code>make deploy</code> copies the binaries to a staging directory and renames them into place. Copying straight over a running executable fails on QNX, and a half-finished deploy is easy to miss.</p>
+<p>The five processes, and why each one exists:</p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>Process</p>
+</td><td colspan="1" rowspan="1"><p>Role</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>joint_hw</code></p>
+</td><td colspan="1" rowspan="1"><p>Stands in for a servo drive and the joint. It runs the physics on its own 1 kHz clock, so the world keeps moving whether software answers or not.</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>sensor_rm</code></p>
+</td><td colspan="1" rowspan="1"><p>The driver: a resource manager at <code>/dev/pulseguard/sensor</code> that writes commands into the drive&#39;s &#34;registers&#34; (shared memory).</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>safety_ctrl</code></p>
+</td><td colspan="1" rowspan="1"><p>The 1 kHz safety controller.</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>anomaly_sidecar</code></p>
+</td><td colspan="1" rowspan="1"><p>The AI. Untrusted by design.</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>supervisor</code></p>
+</td><td colspan="1" rowspan="1"><p>Starts everything in order and restarts what dies.</p>
+</td></tr>
+</table>
+<p><strong>Checkpoint 2</strong></p>
+<pre><code language="language-bash" class="language-bash">ssh -p 2222 root@127.0.0.1 &#39;pidin -F &#34;%a %b %N %p %U %J&#34; | grep -E &#34;joint|sensor|safety|anomaly|supervisor&#34;; ls -l /dev/pulseguard/ /dev/shmem/ | grep -E &#34;sensor|pg_&#34;&#39;
+</code></pre>
+<p>Expect five uids (0, 610, 611, 612, 613) and the controller&#39;s threads at 70f, 69f and 20f. The sidecar shows <code>15s</code> (sporadic), and the driver shows <code>69f</code>: it inherited the I/O thread&#39;s priority. The device node is <code>crw------- 612 612</code>, and the drive registers are <code>rw-rw---- 610 620</code>.</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="The driver as a resource manager (
+src/sensor_rm.c)" duration="10">
+        <p>Three details are worth reading in the source.</p>
+<p><strong>An extended OCB records who opened the device. </strong><code>IOFUNC_OCB_T</code> is defined before <code><sys/iofunc.h></code> is included, and the mount structure points at a custom <code>ocb_calloc</code>. <code>io_open()</code> reads the client&#39;s credentials with <code>iofunc_client_info_ext()</code> and refuses everyone except the controller&#39;s uid and root. Only an OCB opened by uid 612 may send <code>PG_DCMD_STEP_AND_READ</code>, so root can open the device to inject faults or run <code>cat</code>, but cannot drive the joint.</p>
+<p><strong>Realistic hangs.</strong> A driver that &#34;hangs&#34; by parking the request and then politely answering the kernel&#39;s unblock pulse is not hung. <code>PG_FAULT_HANG</code> blocks the handler thread on a semaphore, and <code>PG_FAULT_SPIN</code> busy-loops in it. In both modes the handler services nothing, unblock pulses included. A 5 s safety net ends both, so a broken experiment cannot wedge the VM.</p>
+<p><strong>Gotcha: </strong></p>
+<p><strong><code>TimerTimeout</code></strong></p>
+<p><strong> does not save a client from a truly stuck server.</strong> On a channel with <code>_NTO_CHF_UNBLOCK</code> (every resource manager channel), a timed-out client stays REPLY-blocked until the server handles the unblock pulse. A stuck server never does. That is why the controller never sends to the driver from its real-time thread (Module 4).</p>
+<p><strong>Privilege drop with priority inheritance intact.</strong> The driver keeps <code>PROCMGR_AID_PRIORITY</code> after dropping root. Without it, QNX caps a non-root server&#39;s inherited priority at 63, so a controller at 69 would be served at 63, and anything at 64-68 could delay the reply. That is a priority inversion. You can see the fix in Checkpoint 2: the driver shows <code>69f</code>.</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="A loop that never waits on another process (
+src/safety_ctrl.c)" duration="10">
+        <p>The 1 kHz thread receives timer pulses on a channel created with <code>_NTO_CHF_FIXED_PRIORITY | _NTO_CHF_PRIVATE</code>. No other process can connect to it (containment probe 15 tries), and no pulse can change its priority.</p>
+<p>Every external interaction has a bounded cost:</p>
+<ul>
+<li><strong>Driver transactions</strong> run in a separate I/O thread at 69. The loop posts a request, then spins on the completion flag against <code>ClockCycles()</code> for at most 500 us. Spinning is deliberate: QNX rounds blocking timeouts up to the 1 ms clock tick, which is too coarse for a 500 us budget.</li>
+<li><strong>One late reply is tolerated. Two in a row mean STO.</strong> A single hypervisor stall should not cost a driver restart, and a driver that stops answering is caught 1.5 ms later.</li>
+<li><strong>STO goes through an independent line.</strong> The controller owns a shared object, <code>/pg_sto_line</code>, read-only to the drive. It writes the STO request and a heartbeat there every cycle, so a hung driver cannot block torque off.</li>
+<li><strong>Hang reports run in their own thread.</strong> After 3 ms of a stuck driver, the loop posts a semaphore. A report thread sends a message to the supervisor. It uses a message, not a pulse, because QNX refuses pulses from a non-root process to a root process, and because a message lets the supervisor check the sender&#39;s uid.</li>
+<li><strong>AI advice arrives as messages</strong> to an advisory thread. That thread checks the sender&#39;s uid and range-checks the score. Because the channel does not use fixed priority, the thread runs at the AI&#39;s priority while it handles a message, and the AI pays for its own messages out of its sporadic budget.</li>
+<li><strong>Logging and UDP telemetry</strong> run in a priority-20 thread that reads a seqlock snapshot. The real-time thread makes no file or network calls.</li>
+</ul>
+<p><strong>Checkpoint 4</strong></p>
+<pre><code language="language-bash" class="language-bash">ssh -p 2222 root@127.0.0.1 &#39;/data/pulseguard/bin/fault_inject hang; sleep 2; /data/pulseguard/bin/fault_inject status; grep -E &#34;STO|HUNG|RECOVERED&#34; /tmp/pg.log | tail -4&#39;
+</code></pre>
+<p>Expect <code>STO ENGAGED reason=DRIVER_HANG</code>, <code>DRIVER_HUNG corroborated -> SIGKILL</code>, a restart, and <code>RECOVERED ... in about 8 ms</code>, with <code>miss=0</code>.</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="When the controller itself fails (
+src/joint_hw.c, 
+src/supervisor.c)" duration="8">
+        <p>Run both experiments:</p>
+<pre><code language="language-bash" class="language-bash">ssh -p 2222 root@127.0.0.1 &#39;F=/data/pulseguard/bin/fault_inject; $F kill-ctrl; sleep 2; $F freeze-ctrl; sleep 2; $F status&#39;
+</code></pre>
+<p><code>kill-ctrl</code> is the easy case: <code>waitpid()</code> returns, and the supervisor restarts the controller within about a millisecond. The new controller starts with STO asserted and re-arms the drive only after it has read the joint.</p>
+<p><code>freeze-ctrl</code> sends <code>SIGSTOP</code>. The process is alive, so <code>waitpid()</code> sees nothing. Two layers catch it:</p>
+<ol type="1">
+<li>The drive watches the heartbeat on the STO line. After more than 5 ms of silence it latches STO by itself, as a real servo drive does with its STO input. Only a new <code>reset_token</code> from a live controller re-arms it.</li>
+<li>The supervisor&#39;s stall thread watches the controller&#39;s published cycle counter. After 50 ms without progress it kills the controller, and the normal restart path takes over.</li>
+</ol>
+<p><strong>Checkpoint 5: </strong><code>wdt_trips=1</code>, <code>ctrl_respawns=2</code>, <code>state=0</code> (NORMAL), and in the log <code>CONTROLLER STALLED 5x ms -> SIGKILL</code>.</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="Containing a compromised AI process (
+src/anomaly_sidecar.c, 
+include/pg_common.h)" duration="10">
+        <p><code>pg_drop_privileges()</code> does three things in a fixed order:</p>
+<ol type="1">
+<li>While still root, it allows each ability on the keep list for the non-root domain and locks it, and denies and locks every other ability in both domains. Granting must happen first, because a non-root process can no longer grant itself anything.</li>
+<li>It calls <code>setgroups</code>, <code>setgid</code> and <code>setuid</code> to switch to the process&#39;s own uid.</li>
+<li>It denies and locks <code>SETUID</code> and <code>SETGID</code>, so there is no way back.</li>
+</ol>
+<p>Now run the attacks:</p>
+<pre><code language="language-bash" class="language-bash">ssh -p 2222 root@127.0.0.1 &#39;F=/data/pulseguard/bin/fault_inject; $F exploit; sleep 1; $F probes&#39;
+</code></pre>
+<p><strong>Checkpoint 6: </strong><code>16/17 blocked</code>. Probe 16 succeeds on purpose. Without <code>procnto -P</code>, any unprivileged thread may run at up to 63, which is enough to escape <code>SCHED_SPORADIC</code>. It is still below every safety thread, which is why those threads sit at 64 and above. Module 7 closes it. Note which mechanism stopped each of the other attacks:</p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>Probe</p>
+</td><td colspan="1" rowspan="1"><p>Stopped by</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>spawn, fork, I/O privileges, re-enabling an ability, setuid, pathspace, clock, W+X memory</p>
+</td><td colspan="1" rowspan="1"><p>locked <code>procmgr_ability()</code></p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>opening the actuator</p>
+</td><td colspan="1" rowspan="1"><p>the driver&#39;s <code>io_open()</code> uid check (EACCES)</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>drive registers, STO line, controller state</p>
+</td><td colspan="1" rowspan="1"><p>file modes on the shared objects (EACCES)</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>killing the controller</p>
+</td><td colspan="1" rowspan="1"><p>different uid (EPERM)</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>priority 71</p>
+</td><td colspan="1" rowspan="1"><p>the unprivileged ceiling of 63</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>fake timer ticks</p>
+</td><td colspan="1" rowspan="1"><p><code>_NTO_CHF_PRIVATE</code></p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p>forged hang report</p>
+</td><td colspan="1" rowspan="1"><p>the supervisor&#39;s uid check, and <code>forged_rejected=1</code> in the status</p>
+</td></tr>
+</table>
+<p><strong>Gotcha: a shared-memory reader can be crashed by its writer.</strong> A process that can write a shared object can shrink it, and every process mapping the object then takes <code>SIGBUS</code> on its next read. That is why the AI talks to the controller with messages, not through a shared object the AI owns.</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="The same rules, enforced by the kernel (
+security/, 
+image/)" duration="15">
+        <p>So far a bug in a server&#39;s own checks would open a hole. A security policy moves the channel rules into the kernel. You will end with an image built with <code>--secpol=secure</code>, where every process runs under the policy.</p>
+<ol type="1">
+<li><strong>Learn.</strong> Build a second image with <code>--secpol=develop</code> and no policy. Run the whole system once with <code>on -T pg_supervisor_t</code>; the supervisor spawns each child with <code>secpol_posix_spawnattr_settypeid()</code>. Also log in over ssh and copy a file with scp, so sshd&#39;s needs get recorded. Save <code>/dev/secpolgenerate/policy</code>. Ours is <code>security/learned/learned-develop.secpol</code>.</li>
+<li><strong>Review. </strong><code>security/pulseguard.secpol</code> holds the PulseGuard rules, written against the intended channel graph. It contains no rule that lets <code>pg_sidecar_t</code> connect to <code>pg_sensor_rm_t</code> or <code>pg_supervisor_t</code>.</li>
+<li><strong>Add what learning cannot see. </strong><code>security/hand-rules.secpol</code> holds two rules, each with its reason: <code>trace</code> for the root shell, because <code>secpolgenerate</code> owns the trace facility while learning, and <code>setuid:0 setgid:0</code> for sshd on x86_64.</li>
+<li><strong>Merge and compile. </strong><code>make secpol</code> replaces every learned <code>pg_*</code> block with the reviewed rules, appends the hand rules, and compiles the result.</li>
+<li><strong>Close the priority gap.</strong> Copy <code>image/opt_pg_prio_ceiling</code> to <code>local/opt_scripts/</code>. This adds a <code>--pg-prio-ceiling</code> option to mkqnximage that passes <code>-P 16</code> to <code>procnto</code>, so unprivileged threads get priorities 1-15 only.</li>
+<li><strong>Build secure. </strong><code>mkqnximage --secpol=secure --policy=security/pulseguard-image.secpol --pg-prio-ceiling=16 --build</code>.</li>
+</ol>
+<p><strong>Gotcha: a supplied policy must declare every type the image uses.</strong> If you pass only your own types, boot fails with <code>on: Security type invalid (devb-eide)</code>. Start from a learned policy of the base system.</p>
+<p><strong>Gotcha: a spawned child inherits its parent&#39;s priority.</strong> Under the policy, <code>pg_sidecar_t</code> may not use priorities above 15, and the sidecar failed to start with EPERM because it inherited the supervisor&#39;s 64. The supervisor now sets each child&#39;s start priority with <code>posix_spawnattr_setschedparam()</code>.</p>
+<p><strong>Gotcha: a new mkqnximage option needs a default.</strong> If the image directory has a <code>local/options</code> file, mkqnximage loads it instead of computing defaults, and your new option is reported as unknown. Append <code>OPT_PG_PRIO_CEILING='no'</code> to <code>local/options</code> once.</p>
+<p><strong>Gotcha: in develop mode there is no kernel trace for you. </strong><code>secpolgenerate</code> owns the trace facility, so <code>tracelogger</code> records an empty file. In secure mode <code>secpolgenerate</code> is not running, and the trace works again, given the <code>trace</code> ability.</p>
+<p><strong>Checkpoint 7:</strong> on the secure image, <code>pidin -p 1 arg</code> shows <code>procnto-smp-instr ... -P 16</code>, and <code>fault_inject probes</code> shows 17/17 blocked. Probes 4 and 14 now fail with <code>Operation not permitted</code>, EPERM from <code>ConnectAttach</code>, instead of the servers&#39; EACCES: the kernel refused them before the driver or supervisor ran any code. Probe 16 fails too.</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="Verify, trace, benchmark, train" duration="15">
+        <p><strong>Verification with a kernel trace</strong></p>
+<pre><code language="language-bash" class="language-bash">./scripts/run_verification.sh
+</code></pre>
+<p>The script injects every fault while <code>tracelogger</code> records. It decodes the trace with <code>traceprinter</code>, groups the events into one causal chain per fault, re-measures the loop from kernel timestamps, checks every invariant, and seals the bundle with SHA-256.</p>
+<p><strong>Gotcha: </strong></p>
+<p><strong><code>traceprinter</code></strong></p>
+<p><strong> sometimes prints a user event&#39;s data as a string.</strong> When <code>d0</code> happens to be printable, the line contains <code>STR:"..."</code>, and the string can contain quotes. Anchor your parser on the hex fields. <code>parse_causal_trace.py</code> refuses to report anything if a single user event fails to parse.</p>
+<p><strong>Benchmark, fairly</strong></p>
+<p><code>bench/rt_bench.c</code> compiles for both QNX and Linux, and <code>scripts/run_benchmarks.sh</code> runs it in a QNX guest and an Ubuntu guest with the same QEMU flags. In the results, both <code>SCHED_FIFO</code> loops hold up under a CPU storm, and the QNX default class does not, because equal priorities round-robin with a 4 ms slice. The point of QNX here is not raw single-thread latency. It is everything in Modules 3 to 7.</p>
+<p><strong>Train and evaluate the AI</strong></p>
+<pre><code language="language-bash" class="language-bash">make ml
+</code></pre>
+<p><code>ml/gen_dataset.c</code> includes the same <code>pg_joint_model.h</code>, <code>pg_control_law.h</code> and <code>pg_features.h</code> as the target, so training data and runtime data come from one model. Labels come from simulator ground truth. The test set includes EMI bursts on the torque sensor as hard negatives, and two plain detectors are tuned on training data for comparison. In our run the MLP caught bearing wear earlier than a plain limit, but a plain encoder-discrepancy limit caught drift far sooner than the MLP. So drift detection now lives in the controller as a deterministic check, and the AI keeps the job it is better at.</p>
+<p><strong>Cockpit</strong></p>
+<pre><code language="language-bash" class="language-bash">python3 cockpit/server.py      # http://127.0.0.1:8088
+</code></pre>
+<p>The cockpit shows live telemetry and the jitter histogram, has buttons for every fault, shows the recorded evidence, and exports a SHA-256-stamped report.</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="Porting to a board" duration="3">
+        <p>Everything is POSIX plus QNX APIs that are the same on aarch64. Build with <code>make ARCH=aarch64le</code>. Replace <code>joint_hw</code> with a real drive interface: map its registers with <code>mmap_device_memory()</code> in the driver, and wire the STO line to a GPIO or the drive&#39;s STO input. Measure again on the board before you rely on any number from this codelab.</p>
+
+
+      </google-codelab-step>
+    
+  </google-codelab>
+
+  <script src="https://storage.googleapis.com/claat-public/native-shim.js"></script>
+  <script src="https://storage.googleapis.com/claat-public/custom-elements.min.js"></script>
+  <script src="https://storage.googleapis.com/claat-public/prettify.js"></script>
+  <script src="https://storage.googleapis.com/claat-public/codelab-elements.js"></script>
+  <script src="//support.google.com/inapp/api.js"></script>
+
+</body>
+</html>

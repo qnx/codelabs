@@ -1,5 +1,24 @@
 window.CODELABS = [
   {
+    "id": "qnx-safety-supervisor-untrusted-ai",
+    "title": "A 1 kHz safety loop that survives its own drivers and an untrusted AI, on QNX 8.0",
+    "summary": "Run a 1 kHz safety loop next to an untrusted AI process on QNX 8.0, break the drivers and the controller on purpose, contain 17 attacks with uids, abilities, a priority ceiling and a secure security policy, and prove it all with a kernel trace.",
+    "authors": "Alex Adeyemi Owoade",
+    "href": "qnx-safety-supervisor-untrusted-ai/index.html",
+    "duration": 90,
+    "updated": "2026-12-08T10:24:41-05:00",
+    "published": "2026-12-08",
+    "featured": false,
+    "topics": [
+      "Security",
+      "Real-Time"
+    ],
+    "level": "advanced",
+    "platforms": [
+      "QEMU"
+    ]
+  },
+  {
     "id": "qnx-oss-self-hosted-contribution-guidelines",
     "title": "Contributing Self-Hosted Open-Source Packages to QNX OSS",
     "summary": "The requirements, best practices and submission workflow for contributing APKBUILD packages to qnx-ports for publication on oss.qnx.com.",

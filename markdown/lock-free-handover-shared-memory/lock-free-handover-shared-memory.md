@@ -133,8 +133,7 @@ ssh-keygen -t ed25519
 Any QNX 8.0 x86_64 target that you can log in to as root over ssh will do.
 To make one, build a QEMU virtual machine with [`mkqnximage`](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.utilities/topic/m/mkqnximage.html).
 QEMU and the network bridge the virtual machine uses must be set up first:
-the [mkqnximage](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.utilities/topic/m/mkqnximage.html) page lists what it needs, and the
-[Install QEMU](https://qnx.github.io/codelabs/qsti-qemu-on-wsl/) step of the codelab on running the QSTI on QEMU
+the [Install QEMU](https://qnx.github.io/codelabs/qsti-qemu-on-wsl/) step of the codelab on running the QSTI on QEMU
 shows the commands. (This codelab was tested on a host where all of that had
 been done before.)
 

@@ -46,37 +46,43 @@ recipe was rebuilt for Gate 1, so the fingerprint differs while the size
 is identical — IFS **10,852,928 bytes**,
 sha256 `4a72434d0a78597d274c2ba079e1e6ff18b61672b4a7aa961429b83d2c91d265`).
 The static-vs-runtime Diff found **11 dead shared objects, 518,160
-bytes (4.77% of the IFS)**, and **467 exported symbols (3.7% of the
-image's 12,734)** removable. The rule-guided Optimizer produced an
-`optimized.build`; the rebuilt image is **10,392,388 bytes (−460,540
-compressed)**, re-booted clean, and re-diffed to **0 dead**. A Hello
+bytes (4.77% of the IFS)**, carrying **467 exported symbols (3.7% of the
+image's 12,734)**. The rule-guided Optimizer produced the **shipped
+9-library variant** (`optimized-9lib.build`, 10 Dec 2026): **451,952
+bytes (4.16%), 441 exported symbols (3.5%)**, rebuilt image
+**10,453,972 bytes (−398,956 compressed)**, re-booted with **0
+`ldd:FATAL`**, and re-diffed to **0 `[missing-lib]` anomalies** (the only
+dead verdicts are the two guard-kept libraries; re-running the Optimizer
+removes 0 more). The 11-library image (10,392,388 bytes, −460,540
+compressed) is kept for comparison only — its re-boot prints one
+`ldd:FATAL` and its re-diff flags one `[missing-lib]` anomaly. Full
+numbers in Step 6. A Hello
 World program was executed on the target in Gate 1
 (`Hello from ImageLens Gate 1 (QNX 8.0 x86_64)`). Full numbers in
 Step 6. Your hash will differ if your SDP package set differs — the
 byte count is the reference; each sha256 is the fingerprint of the
 exact image that passed that gate.
 
-> **One honest caveat — read before you ship the optimized image.**
-> 11 dead libraries (518,160 bytes, 4.77%) — including
-> `libslog2parse.so.1` (40,928 bytes), needed only by the cold utility
-> `slog2info`, which never ran during the snapshot. If you use
-> `slog2info`, keep that library: the safe 10-library saving is
-> 477,232 bytes (4.40%).
-> The optimized image boots and re-diffs clean. The 10-library variant
-> also saves 458 symbols (3.60%). Nothing else in the dead set has any
-> needer at all. See Step 6.
+> **Two honest caveats — read before you ship the optimized image.**
+> 11 dead libraries found (518,160 bytes, 4.77%). The **shipped variant
+> removes 9** (451,952 bytes, 4.16%, 441 symbols) and keeps two on
+> purpose: `libslog2parse.so.1` (40,928 bytes), needed only by the cold
+> utility `slog2info`, which never ran during the snapshot; and
+> `libjail.so.1` (25,280 bytes), loaded at runtime by `io-sock`. The
+> 10-library variant (keeps only `libslog2parse.so.1`) saves 477,232
+> bytes (4.40%) and 458 symbols (3.60%). Nothing else in the dead set
+> has any needer at all. See Step 6.
 >
-> A second boot-time finding, also from the Gate 1 re-boot log: the
-> optimized image prints `ldd:FATAL: Could not load library
-> libjail.so.1` once during startup — `io-sock` (the network stack)
-> loads `libjail.so.1` at boot, and no image ELF declares it as a
-> `DT_NEEDED`. Networking still comes up and all 19 processes are
-> present in the `pidin` snapshot, so the failure is non-fatal here —
-> but jail enforcement inside `io-sock` may be silently off, and that
-> impact is unmeasured. Keeping `libjail.so.1` (25,280 bytes) would
-> avoid the error; that 9-library variant has no measured
-> rebuild/re-boot evidence yet. Do not quote the 11-library saving
-> without both caveats.
+> The second finding, from the 11-library comparison re-boot log: that
+> image prints `ldd:FATAL: Could not load library libjail.so.1` once
+> during startup — `io-sock` (the network stack) loads `libjail.so.1`
+> at boot, and no image ELF declares it as a `DT_NEEDED`. Networking
+> still comes up and all 19 processes are present in the `pidin`
+> snapshot, so the failure is non-fatal here — but jail enforcement
+> inside `io-sock` may be silently off, and that impact is unmeasured.
+> **The shipped 9-library image keeps `libjail.so.1` and its re-boot
+> log has 0 `ldd:FATAL`.** Do not quote the 11-library saving without
+> both caveats.
 
 ### What ImageLens proves — and what it does not
 
@@ -86,7 +92,7 @@ audit the trusted computing base itself: the microkernel
 inputs, and this codelab never claims they are safe. What the method
 proves, on the Gate 1 image: which files ship vs which load (the
 static-vs-runtime diff), that the shrink is safe (rebuild + re-boot +
-re-diff to 0 dead), and that the image's own file table checks out
+re-diff to 0 removable beyond the two guard-kept libraries), and that the image's own file table checks out
 (`inspect-ifs`: IFS table + SHA-512 trailer, 0 mismatch against an
 independent parse).
 
@@ -247,19 +253,20 @@ ImageLens repo
 > (`imagelens analyze`, 83 files) and the `mkifs` build log, which
 > agree byte-for-byte on the file list. The host-side IFS reader
 > (`node dist/src/cli.js inspect-ifs`) is BUILT (A3): it reads the IFS file table
-> plus the trailer SHA-512, verified on both Gate 1 images with
+> plus the trailer SHA-512, verified on all three Gate 1 images with
 > 0 mismatch against an independent Python parse (original 106 dirent
-> / 64 files, optimized 90 dirent / 53 files).
+> / 64 files, shipped 9-lib 92 dirent / 55 files, 11-lib comparison 90
+> dirent / 53 files).
 >
-> Run it on the optimized image:
+> Run it on the shipped image:
 >
 > ```bash
-> node dist/src/cli.js inspect-ifs optimized.ifs
+> node dist/src/cli.js inspect-ifs optimized-9lib.ifs
 > ```
 >
 > ```
-> IFS image: 10392388 bytes (file), imagefs 10194940 bytes, 90 dirent(s) (53 files, 8 dirs, 29 symlinks, 0 devices), flags [INO_BITS, SORTED, TRAILER_V2]
->   trailer v2: SHA-512 OK, cksum 0x1c63dd34
+> IFS image: 10453972 bytes (file), imagefs 10256524 bytes, 92 dirent(s) (55 files, 8 dirs, 29 symlinks, 0 devices), flags [INO_BITS, SORTED, TRAILER_V2]
+>   trailer v2: SHA-512 OK, cksum 0x9c77463a
 >   …
 > ```
 >
@@ -347,14 +354,19 @@ Duration: 15:00
 >
 > ```bash
 > node dist/src/cli.js optimize ifs.build --runtime imagelens-runtime.json \
->     --elf-dir elf-flat --ifs ifs.bin --out optimized.build
-> mkifs optimized.build optimized.ifs
+>     --elf-dir elf-flat --ifs ifs.bin --protect libjail.so.1 --out optimized-9lib.build
+> mkifs optimized-9lib.build optimized-9lib.ifs
 > # boot the optimized image with the Step 2 method, take a second
 > # snapshot (imagelens-runtime2.json), then:
-> node dist/src/cli.js diff optimized.build --runtime imagelens-runtime2.json \
->     --elf-dir elf-flat --image-bytes 10392388
-> node dist/src/cli.js inspect-ifs optimized.ifs
+> node dist/src/cli.js diff optimized-9lib.build --runtime imagelens-runtime2.json \
+>     --elf-dir elf-flat --image-bytes 10453972
+> node dist/src/cli.js inspect-ifs optimized-9lib.ifs
 > ```
+>
+> (Without `--protect libjail.so.1` you get the 10-library variant —
+> 477,232 bytes saved — because the closure guard already keeps
+> `libslog2parse.so.1` automatically. The 11-library comparison build
+> is kept in the repo at `docs/evidence/optimized.build`.)
 >
 > (Use your own byte sizes if your build differs from the reference —
 > the sizes above are the Gate 1 reference values.)
@@ -406,19 +418,27 @@ and services that run but are never used.
 > | `libslog2shim.so.1` | 17,352 |
 > | **Total (11 libraries)** | **518,160 (4.77% of IFS)** |
 >
-> Attack surface removed with them: **467 exported symbols**
+> Attack surface carried by the 11 found files: **467 exported symbols**
 > (434 FUNC + 13 OBJECT + 20 NOTYPE), **3.7% of the image's 12,734**
 > exported symbols — counted from the real sysroot libraries with
-> `readelf`, not estimated.
+> `readelf`, not estimated. The **shipped 9-library variant removes 441
+> of them (411 FUNC + 12 OBJECT + 18 NOTYPE, 3.5%)** — the other 26
+> belong to the two kept libraries.
 >
-> The Optimizer (`node dist/src/cli.js optimize`) writes an `optimized.build`
-> that comments out exactly those 11 lines (`# IMAGELENS-REMOVE:`,
-> revert by uncommenting, nothing else changed). The rebuilt image is
-> **10,392,388 bytes — 460,540 bytes smaller compressed**
-> (518,160 is the uncompressed sum; quote each with its label).
-> It **re-booted clean** (`Startup complete`, same process set) and
-> the re-run Diff reports **0 dead, 0 removable, 0 warnings**.
-> The image went from 83 files to 72.
+> The Optimizer (`node dist/src/cli.js optimize --protect libjail.so.1`)
+> writes an `optimized-9lib.build` that comments out exactly the 9
+> shipped lines (`# IMAGELENS-REMOVE:`, revert by uncommenting, nothing
+> else changed). The rebuilt image is **10,453,972 bytes — 398,956
+> bytes smaller compressed** (451,952 is the uncompressed sum; quote
+> each with its label). It **re-booted with 0 `ldd:FATAL`** (`Startup
+> complete`, same 19 processes) and the re-run Diff reports **0
+> `[missing-lib]` anomalies, 0 warnings** — the only dead verdicts are
+> the two kept libraries, and re-running the Optimizer removes 0 more
+> (fixpoint). The image went from 83 files to 74. The 11-library
+> comparison image (`optimized.build`, 10,392,388 bytes, 72 files) is
+> kept in `docs/evidence/` — its re-boot prints one `ldd:FATAL` and
+> its re-diff flags one `[missing-lib]` anomaly, which is why it is
+> not shipped.
 >
 > Two things the Diff taught us while getting there. First, on QNX
 > 8.0.0 `DCMD_PROC_MAPINFO` **ignores its vaddr input** — repeated
@@ -443,18 +463,19 @@ and services that run but are never used.
 > (3.60%). The other 10 dead libraries have no needer at all.
 > Do not quote a saving from this codelab without this caveat.
 >
-> **And the second caveat:** the optimized re-boot log contains one
-> boot-time error the original log does not — `ldd:FATAL: Could not
-> load library libjail.so.1`, printed while `io-sock` starts. No
-> image ELF declares `DT_NEEDED libjail.so.1`; `io-sock` loads it at
-> runtime. Networking still comes up, SSH works, and the `pidin`
-> snapshot shows the same 19 processes — but the error is real, and
-> whether jail enforcement inside `io-sock` is silently disabled is
-> unmeasured. Keeping `libjail.so.1` as well (a 9-library variant)
-> would avoid it, but that variant has no measured rebuild/re-boot
-> evidence yet. "Re-booted clean" means: banner, `Startup complete`,
-> SSH, same 19 processes, re-diff 0 dead — with this one `ldd:FATAL`
-> on the record.
+> **And the second caveat:** the 11-library comparison re-boot log
+> contains one boot-time error the original log does not —
+> `ldd:FATAL: Could not load library libjail.so.1`, printed while
+> `io-sock` starts. No image ELF declares `DT_NEEDED libjail.so.1`;
+> `io-sock` loads it at runtime. Networking still comes up, SSH works,
+> and the `pidin` snapshot shows the same 19 processes — but the error
+> is real, and whether jail enforcement inside `io-sock` is silently
+> disabled is unmeasured. Keeping `libjail.so.1` as well — the shipped
+> 9-library variant — avoids it: its re-boot log has **0 `ldd:FATAL`**
+> and its re-diff has **0 `[missing-lib]` anomalies** (measured 10 Dec
+> 2026). "Re-booted clean" means: banner, `Startup complete`, SSH,
+> same 19 processes, 0 `ldd:FATAL`, re-diff 0 removable beyond the two
+> kept libraries.
 
 Why this diff is the whole point: no other step in this codelab, and no
 amount of staring at the `.build` file, can tell you which libraries the
@@ -488,13 +509,17 @@ Next:
   "not executed" limit from the Gate 0 draft no longer applies.
 - `build/minimal.build` in the repo is a **DRAFT**, not validated —
   use the `mkqnximage` default path from Step 1.
-- The MB-saved figure is **measured, not TBD**: 518,160 bytes
-  uncompressed (4.77%), 460,540 bytes compressed IFS delta, re-boot
-  verified, re-diff 0 dead — with the `libslog2parse` / `slog2info`
-  caveat in Step 6 (10-library safe variant: 477,232 bytes, 4.40%)
-  **and** the `libjail.so.1` boot-time `ldd:FATAL` finding (see the
-  Overview caveat; a 9-library variant keeping `libjail.so.1` has no
-  measured evidence yet).
+- The MB-saved figure is **measured, not TBD**: 11 dead found, 518,160
+  bytes uncompressed (4.77%); **shipped 9-library variant: 451,952
+  bytes (4.16%), 398,956 bytes compressed IFS delta, re-boot 0
+  `ldd:FATAL`, re-diff 0 `[missing-lib]`** — with the `libslog2parse` /
+  `slog2info` caveat in Step 6 (10-library comparison variant: 477,232
+  bytes, 4.40%) **and** the `libjail.so.1` boot-time `ldd:FATAL`
+  finding in the 11-library comparison log (see the Overview caveat).
 - The dead set comes from **one snapshot window**: cold binaries are
   never auto-removed, and a longer observation window (Snapshot-Replay)
   is the honest way to promote a cold binary to dead.
+- The method is validated on **two images**: the `mkqnximage` default
+  image and a second stock image plus a custom hello app (0 dead /
+  0 removable / 0 warnings on re-diff; see the repo's
+  `docs/evidence/rediff-second.json`).

@@ -585,7 +585,7 @@ A rule at `/dev/tone` only helps if nothing can change the level another way. In
 
 ---
 
-## Never silent: a guard process over message passing
+## Sound through a crash: a guard process over message passing
 Duration: 10:00
 
 SLM restarts a crashed audio program, but the restart takes time, and in step 7 that time is silence. For a hearing aid a second of silence is the failure that matters most. A process cannot avoid crashing, but you can make sure its crash does not reach the speaker.
@@ -679,6 +679,10 @@ Read it from the top:
 * The guard's own crash: `proc` saw `MsgSend()` fail, kept its pid, and connected to the new guard, which then played 617 of 617 blocks processed.
 
 The guard's crash is the one fault that does cost sound, so keep the guard small. Here it is under 190 lines and does nothing but move, check and limit samples.
+
+<aside class="negative">
+In this step the guard (53) runs above io-snd's own threads (data 25, interrupt 50, from the driver's configuration). That works here only because the guard blocks on the device every block. The sound path should sit above everything, the guard included: the full chain adds <code>intr_thread_prio=60</code> and <code>data_thread_prio=56</code> to the <code>[global]</code> section of <code>run.conf</code> (see <code>target/hearing-up.sh</code>). io-snd refuses a data priority only one or two below the interrupt priority, so 55 and 54 fail.
+</aside>
 
 Stop both with `kill $G $P`.
 

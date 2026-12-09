@@ -222,7 +222,7 @@ The listener prints `from (3, ...) b'hello from QNX\n'`. The first number is the
 If nothing listens on the port, `vsock_connect()` fails with `ECONNREFUSED`, the same as TCP.
 
 ## How the driver blocks and wakes clients
-Duration: 5:00
+Duration: 7:00
 
 `vsockd` is a QNX resource manager. Look at it from inside the VM:
 
@@ -249,8 +249,27 @@ c->rd_nbytes = nbytes;
 return _RESMGR_NOREPLY;         /* client stays REPLY-blocked */
 ```
 
-Your program is now REPLY-blocked on `vsockd`, which you can see with `pidin`. When a data packet
-arrives, the interrupt pulse runs the receive path, which copies the data straight to the waiting client:
+Your program is now REPLY-blocked on `vsockd`. You can watch this happen. Start `vsock-cat` listening on a
+port, so it blocks in `accept()`, and look at both processes:
+
+```bash
+python3 host/qvs.py --cid 3 run 'vsock-cat -l 7100 > /dev/null 2>&1 < /dev/null & sleep 1; pidin -p vsock-cat; pidin -p vsockd; slay -f vsock-cat'
+```
+
+```
+     pid tid name                         prio STATE          Blocked
+ 1294358   1 system/bin/vsock-cat          10r REPLY          1236994
+     pid tid name                         prio STATE          Blocked
+ 1236994   1 system/bin/vsockd             10r RECEIVE        1
+ 1236994   2 system/bin/vsockd            254i INTR
+```
+
+`vsock-cat` is in REPLY, and the Blocked column is the pid of `vsockd`: it sent its message and is waiting
+for an answer that `vsockd` has not given yet. Meanwhile `vsockd` is back in RECEIVE, free to serve other
+clients. Nothing polls and no thread is parked per client. Your pids will differ.
+
+When a data packet arrives, the interrupt pulse runs the receive path, which copies the data straight to
+the waiting client:
 
 ```c
 MsgReplyv(rcvid, n, iov, parts);   /* wakes the client with the data */

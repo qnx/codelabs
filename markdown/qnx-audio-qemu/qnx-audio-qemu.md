@@ -50,6 +50,17 @@ Everything here comes from [openmha-qnx](https://github.com/usv240/openmha-qnx),
 <strong>Only want sound?</strong> The virtio sound driver has its own short codelab: <a href="https://github.com/Midknight56/qnx-virtio-snd">Midknight56/qnx-virtio-snd</a>, folder <code>codelab/</code>. It covers playback, capture and mixing with the driver's test scripts. This codelab goes on to timing, supervision and access control.
 </aside>
 
+| The driver's codelab | This codelab |
+|---|---|
+| Load the driver, play, record, mix | Starts there in one step, then builds an app on it |
+| Test scripts | Your own `libasound` program, with the short-transfer and poll lessons from io-snd |
+| | `SCHED_FIFO` under CPU load, measured: blocks processed with and without priority |
+| | SLM restarts io-snd and the app, with the wrapper io-snd needs |
+| | A resource manager that refuses unsafe settings with `EPERM` |
+| | A guard over message passing that keeps sound playing through a crash |
+
+**Tested:** every step was run on QNX SDP 8.0 with QEMU 11.1 on Windows 11 (build in WSL2 Ubuntu 22.04), and the outputs shown are from that run. An automated review of the codelab's pull request found three errors (a buffer pointer in the transfer loop, the direction of two arrows, and a port clash between the two VMs); all three are fixed.
+
 ---
 
 ## Get the code and check QEMU
@@ -276,7 +287,9 @@ snd_pcm_nonblock(pcm, 1);
 ### Move one block, the way that worked on io-snd
 
 ```c
+/* buf: one block of interleaved 16-bit frames; done: frames moved so far */
 while (done < LAB_PERIOD) {
+    int16_t *p = buf + LAB_CHANNELS * done;   /* resume after the frames already moved */
     n = capture ? snd_pcm_readi(pcm, p, LAB_PERIOD - done) : snd_pcm_writei(pcm, p, LAB_PERIOD - done);
     if (n == -EAGAIN || n == 0) { /* wait for the device, at most 1 s per block */ ... continue; }
     if (n == -EINTR) continue;
@@ -593,9 +606,9 @@ SLM restarts a crashed audio program, but the restart takes time, and in step 7 
 Split the program in two:
 
 ```text
-                         MsgSend(output of block n) ─►
+                       ◄─ MsgSend(output of block n)
 io-snd ◄─► guard (SCHED_FIFO 53)                        proc (SCHED_FIFO 50): the processing
-  owns the device       ◄─ MsgReply(input of block n+1)   owns no device
+  owns the device         MsgReply(input of block n+1) ─►  owns no device
 ```
 
 `guard.c` owns the sound device and is small enough to read in a few minutes. `proc.c` is the "processing", a stand-in for a real algorithm: it lowers the level. Every 16 ms block the guard reads the input, replies to `proc` with it, and waits up to 12 ms for the processed block. If the block came in time, it plays that. If not (`proc` crashed, hung or was late), it plays the input itself. Either way it limits every sample to half of full scale. So a crash in the processing costs processing, never sound.
@@ -712,7 +725,7 @@ You now have every QNX piece of the openmha-qnx hearing-aid chain in small form:
 | `toned` and `/dev/tone` | `mha-resmgr` and `/dev/mha`: limit rules, read-only by default, kept settings, control token |
 | `guard` and `proc` | `hearing-guard` and openMHA's `MHAIOqnxmsg` plugin (patch 0008): deadline, fallback, ceiling, watchdog |
 
-To build and run the whole chain (it builds openMHA, so it takes longer: 6 to 8 minutes with 4 compiler jobs):
+To build and run the whole chain (it builds openMHA, so it takes longer: 6 to 8 minutes with 4 compiler jobs), first stop the codelab's VM (`shutdown` on the target, or close its QEMU window): both VMs forward host port 2222 for SSH, so the second one cannot start while the first runs.
 
 ```bash
 source ~/qnx800/qnxsdp-env.sh
@@ -720,6 +733,8 @@ cd ~/openmha-qnx
 scripts/build-all.sh ~/.ssh/id_ed25519.pub
 host/run-qemu.sh none
 ```
+
+Then connect again with `ssh -p 2222 root@127.0.0.1` (the new VM has a new host key; remove the old one with `ssh-keygen -R "[127.0.0.1]:2222"` if ssh refuses).
 
 Then on the target:
 

@@ -1,0 +1,18 @@
+--- a/src/catalogd.c
++++ b/src/catalogd.c
+@@ -30,11 +30,14 @@
+ 
+ static int served_priority(void)
+ {
++    static int cached = -1;
+     struct sched_param sp;
+     int policy;
+ 
++    if (cached >= 0) return cached;
+     if (pthread_getschedparam(pthread_self(), &policy, &sp) != EOK) return -1;
+-    return sp.sched_curpriority;
++    cached = sp.sched_curpriority;
++    return cached;
+ }
+ 
+ int main(void)

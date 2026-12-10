@@ -1,0 +1,10 @@
+--- a/src/catalogd.c
++++ b/src/catalogd.c
+@@ -57,6 +57,7 @@
+         if (msg.type == _IO_CONNECT) { MsgReply(rcvid, EOK, NULL, 0); continue; }
+         if (info.msglen < (int64_t)sizeof msg.req) { MsgError(rcvid, EBADMSG); continue; }
+ 
++        if (info.priority > 20) (void)pthread_setschedprio(pthread_self(), 20);
+         char out[CAT_MAX_REPLY];
+         long len;
+         memset(out, 0, sizeof out);

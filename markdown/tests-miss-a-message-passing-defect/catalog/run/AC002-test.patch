@@ -1,0 +1,44 @@
+--- a/tests/clients/cat_client.c
++++ b/tests/clients/cat_client.c
+@@ -19,6 +19,29 @@
+         int            prio;
+     } m;
+ 
++    if (argc == 3 && strcmp(argv[1], "getsep") == 0) {
++        struct cat_req sreq;
++        struct cat_rec srec;
++        unsigned char buf[CAT_MAX_REPLY];
++
++        memset(&sreq, 0, sizeof sreq);
++        sreq.type = CAT_GET;
++        sreq.id = (uint32_t)strtoul(argv[2], NULL, 10);
++        memset(buf, 0xAA, sizeof buf);
++        int scoid = name_open(CAT_NAME, 0);
++        if (scoid == -1) { perror("cat_client: name_open"); return 2; }
++        long sn = MsgSend(scoid, &sreq, sizeof sreq, buf, sizeof buf);
++        if (sn == -1) { printf("error: %s\n", strerror(errno)); return 1; }
++        memcpy(&srec, buf, sizeof srec);
++        srec.name[sizeof srec.name - 1] = 0;
++        int tail_zero = 1;
++        for (size_t i = sizeof srec; i < sizeof buf; i++)
++            if (buf[i] != 0) tail_zero = 0;
++        printf("record %u: %s, stock %u (%ld bytes), tail zero: %s\n", srec.id, srec.name, srec.stock, sn,
++               tail_zero ? "yes" : "no");
++        name_close(scoid);
++        return 0;
++    }
+     memset(&m, 0, sizeof m);
+     if (argc == 3 && strcmp(argv[1], "get") == 0) {
+         m.req.type = CAT_GET;
+--- a/tests/target/s02_reply_size.sh
++++ b/tests/target/s02_reply_size.sh
+@@ -0,0 +1,9 @@
++# SPDX-License-Identifier: MIT
++# s02_reply_size: the reply is sized from the client's reply buffer, not from its request: a small request with a
++# larger separate reply buffer gets the whole record, then zeros.
++cd "$(dirname "$0")" || exit 1
++. ./lib.sh
++start_server
++expect "record 1, separate 64-byte reply buffer" "$(./cat_client getsep 1)" "record 1: bolt M6, stock 12 (24 bytes), tail zero: yes"
++expect "record 3, separate 64-byte reply buffer" "$(./cat_client getsep 3)" "record 3: washer 6 mm, stock 250 (24 bytes), tail zero: yes"
++finish S02

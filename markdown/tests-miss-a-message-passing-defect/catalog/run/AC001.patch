@@ -1,0 +1,11 @@
+--- a/src/catalogd.c
++++ b/src/catalogd.c
+@@ -51,7 +51,7 @@
+ 
+         if (rcvid == -1) { perror("catalogd: MsgReceive"); return 1; }
+         if (rcvid == 0) {                               /* a pulse */
+-            if (msg.pulse.code == _PULSE_CODE_DISCONNECT) ConnectDetach(msg.pulse.scoid);
++            if (msg.pulse.code == _PULSE_CODE_COIDDEATH) ConnectDetach(msg.pulse.scoid);
+             continue;
+         }
+         if (msg.type == _IO_CONNECT) { MsgReply(rcvid, EOK, NULL, 0); continue; }

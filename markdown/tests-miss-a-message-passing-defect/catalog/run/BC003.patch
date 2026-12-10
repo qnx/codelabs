@@ -1,0 +1,11 @@
+--- a/src/catalogd.c
++++ b/src/catalogd.c
+@@ -50,7 +50,7 @@
+         rcvid_t rcvid = MsgReceive(att->chid, &msg, sizeof msg, &info);
+ 
+         if (rcvid == -1) { perror("catalogd: MsgReceive"); return 1; }
+-        if (rcvid == 0) {                               /* a pulse */
++        if (rcvid != 0) {                               /* a pulse */
+             if (msg.pulse.code == _PULSE_CODE_DISCONNECT) ConnectDetach(msg.pulse.scoid);
+             continue;
+         }

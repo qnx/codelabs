@@ -1,0 +1,26 @@
+{
+  "environment": "web",
+  "format": "html",
+  "prefix": "https://storage.googleapis.com",
+  "mainga": "UA-49880327-14",
+  "updated": "2026-12-10T11:55:52+05:30",
+  "id": "ghostboard-no-hardware",
+  "duration": 47,
+  "title": "Run QNX's Raspberry Pi Hardware Samples with No Hardware",
+  "authors": "Mohit Rawat",
+  "summary": "Blink an LED, press a button, read a sensor, then break it on purpose, on QNX 8.0 in QEMU, using QNX’s own hardware samples and GhostBoard’s virtual drivers.",
+  "source": "./markdown/ghostboard-no-hardware/ghostboard-no-hardware.md",
+  "theme": "",
+  "status": [
+    "published"
+  ],
+  "category": [
+    "gettingstarted",
+    "camera\u0026sensors"
+  ],
+  "tags": [
+    "beginner"
+  ],
+  "feedback": "https://github.com/qnx/codelabs/issues",
+  "url": "ghostboard-no-hardware"
+}

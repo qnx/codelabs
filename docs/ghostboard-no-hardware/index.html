@@ -1,0 +1,228 @@
+
+<!doctype html>
+
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, minimum-scale=1.0, initial-scale=1.0, user-scalable=yes">
+  <meta name="theme-color" content="#4F7DC9">
+  <meta charset="UTF-8">
+  <title>Run QNX&#39;s Raspberry Pi Hardware Samples with No Hardware</title>
+  <link rel="stylesheet" href="//fonts.googleapis.com/css?family=Source+Code+Pro:400|Roboto:400,300,400italic,500,700|Roboto+Mono">
+  <link rel="stylesheet" href="//fonts.googleapis.com/icon?family=Material+Icons">
+  <link rel="stylesheet" href="https://storage.googleapis.com/claat-public/codelab-elements.css">
+  <style>
+    .success {
+      color: #1e8e3e;
+    }
+    .error {
+      color: red;
+    }
+  </style>
+</head>
+<body>
+  <google-codelab-analytics gaid="UA-49880327-14" ga4id=""></google-codelab-analytics>
+  <google-codelab codelab-gaid=""
+                  codelab-ga4id=""
+                  id="ghostboard-no-hardware"
+                  title="Run QNX&#39;s Raspberry Pi Hardware Samples with No Hardware"
+                  environment="web"
+                  feedback-link="https://github.com/qnx/codelabs/issues">
+    
+      <google-codelab-step label="Overview" duration="3">
+        <p>QNX&#39;s hardware samples (<a href="https://github.com/qnx/Raspberry-Pi-Hardware-Component-Samples" target="_blank">Raspberry-Pi-Hardware-Component-Samples</a>) blink LEDs, read sensors and drive displays on a Raspberry Pi. If you do not own a Pi, a breadboard and a handful of parts, you cannot try them.</p>
+<p>In this codelab you run those same sample programs, unmodified, on QNX 8.0 in QEMU. <strong>GhostBoard</strong> supplies virtual hardware: three small drivers that answer on the same device paths as the real Raspberry Pi drivers (<code>/dev/gpio/msg</code>, <code>/dev/i2c1</code>, <code>/dev/io-spi/spi0/dev0</code>), and a web page that shows the parts.</p>
+<h2 is-upgraded>What you will do</h2>
+<ul>
+<li>Blink a virtual LED with QNX&#39;s <code>led-blink</code> sample</li>
+<li>Press a virtual button and watch the program react</li>
+<li>Read a virtual light sensor over I2C and change what it sees</li>
+<li>Break the hardware on purpose: unplug a sensor, inject electrical noise</li>
+<li>Kill a driver process and watch QNX restart it</li>
+<li>Write a short hardware test as a text file</li>
+</ul>
+<h2 is-upgraded>What you will learn</h2>
+<ul>
+<li>Why a QNX driver is just a process, and why that makes virtual hardware simple</li>
+<li>How a program reaches GPIO and I2C through a path in <code>/dev</code></li>
+<li>How QNX&#39;s System Launch and Monitor (SLM) restarts a driver that dies</li>
+</ul>
+<h2 is-upgraded>What you&#39;ll need</h2>
+<ul>
+<li>A QNX Everywhere license for SDP 8.0 (<a href="https://www.qnx.com/products/everywhere/" target="_blank">get one</a>)</li>
+<li>QNX SDP 8.0 installed on a Linux x86_64 host</li>
+<li>QEMU (<code>qemu-system-x86_64</code>), Python 3, git, curl and an SSH client</li>
+<li>About 6 GB of free disk space</li>
+</ul>
+<aside class="warning"><p> QNX SDP 8.0 does not run on macOS or on ARM hosts. See the QNX documentation for supported hosts. </p>
+</aside>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="Get the code" duration="3">
+        <pre><code language="language-bash" class="language-bash">git clone https://github.com/Mohit242-bit/ghostboard.git
+cd ghostboard
+source ~/qnx800/qnxsdp-env.sh
+tools/fetch-third-party.sh
+</code></pre>
+<p>The last command downloads QNX&#39;s hardware samples at a pinned commit. GhostBoard does not copy them into its own repository.</p>
+<p>Adjust the path in the second command if you installed SDP somewhere other than <code>~/qnx800</code>.</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="Build" duration="4">
+        <pre><code language="language-bash" class="language-bash">make
+make samples
+</code></pre>
+<p><code>make</code> builds three QNX programs with <code>qcc</code>:</p>
+<table>
+<tr><td colspan="1" rowspan="1"><p>Program</p>
+</td><td colspan="1" rowspan="1"><p>What it is</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>ghostd</code></p>
+</td><td colspan="1" rowspan="1"><p>Owns <code>/dev/gpio/msg</code>, holds the virtual board, and serves the web page</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>i2c-ghost</code></p>
+</td><td colspan="1" rowspan="1"><p>A virtual I2C controller, built on the QNX I2C driver framework</p>
+</td></tr>
+<tr><td colspan="1" rowspan="1"><p><code>spi-ghost</code></p>
+</td><td colspan="1" rowspan="1"><p>A virtual SPI controller, built on the QNX SPI driver framework</p>
+</td></tr>
+</table>
+<p><code>make samples</code> compiles QNX&#39;s own sample programs without changing them.</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="Boot QNX" duration="5">
+        <pre><code language="language-bash" class="language-bash">tools/ghost up
+tools/ghost deploy
+</code></pre>
+<p>The first run builds a QNX 8.0 image with <code>mkqnximage</code> and boots it in QEMU, which takes a few minutes. SSH and the web page are forwarded to <code>127.0.0.1</code> only.</p>
+<aside class="warning"><p> If <code>tools/ghost up</code> says it cannot reach the target, look at <code>.dev/serial.log</code>. It holds the QNX boot messages. </p>
+</aside>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="Blink an LED" duration="4">
+        <p>Load a board with one LED on GPIO 16 and run QNX&#39;s <code>led-blink</code> sample:</p>
+<pre><code language="language-bash" class="language-bash">tools/ghost start led-blink
+tools/ghost tty /data/ghostboard/samples/led-blink
+</code></pre>
+<p>Open <a href="http://127.0.0.1:8080/" target="_blank">http://127.0.0.1:8080/</a> in a browser. The LED on GPIO 16 blinks once a second. Press Ctrl+C in the terminal to stop the program.</p>
+<p>The sample is the same program you would run on a Raspberry Pi. It opens <code>/dev/gpio/msg</code> and sends a message that says &#34;set pin 16&#34;. On a real Pi a hardware driver receives that message. Here <code>ghostd</code> receives it and changes a pin in memory.</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="Press a button" duration="4">
+        <pre><code language="language-bash" class="language-bash">tools/ghost start led-button
+tools/ghost tty /data/ghostboard/samples/led-button
+</code></pre>
+<p>In the browser, press and release the button. The program asked QNX to send it a <em>pulse</em> whenever the button pin changes, and toggles the LED each time one arrives.</p>
+<p>You can also press the button from another terminal:</p>
+<pre><code language="language-bash" class="language-bash">tools/ghost set btn1 click 120
+</code></pre>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="Read a sensor" duration="4">
+        <pre><code language="language-bash" class="language-bash">tools/ghost start light-sensor-bh1750
+tools/ghost tty /data/ghostboard/samples/light-sensor-bh1750
+</code></pre>
+<p>The program prints <code>lux: 300</code>. Move the <strong>light</strong> slider in the browser and the number changes. The page&#39;s log shows what crossed the bus, for example <code>i2c1 0x23 light: read [01 68]</code>. The sensor reports 1.2 counts per lux, so 0x0168 = 360 counts = 300 lux.</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="Break the hardware" duration="5">
+        <p>Real parts fail. A wire works loose, or noise corrupts a bit. GhostBoard can do this on purpose.</p>
+<p>With the light-sensor program still running, choose <strong>unplug</strong> in the sensor&#39;s fault menu in the browser, or run <code>tools/ghost fault light unplugged</code>. The next transfer is not acknowledged. The program prints <code>Failed to read bytes</code> and exits. One loose wire ends it. Choose <strong>healthy</strong> again to plug the sensor back in.</p>
+<p>Now try noise on a sensor that sends a checksum:</p>
+<pre><code language="language-bash" class="language-bash">tools/ghost start temp-humidity-sht3x
+tools/ghost tty /data/ghostboard/samples/temp-humidity-sht3x
+</code></pre>
+<p>In another terminal:</p>
+<pre><code language="language-bash" class="language-bash">tools/ghost fault climate bitflip 0.3
+</code></pre>
+<p>About one reading in three now has one bit flipped. Watch the output. Now and then a wrong temperature appears, printed as if it were real. The bench log marks each damaged reading, and says <code>CHECKSUM WRONG</code>. The SHT3x sends a CRC with each value, and this sample never checks it. Stop the program with Ctrl+C. Then run <code>temp-humidity-sht3x-crc</code>, which is the same sample with the check added, and the damaged readings are discarded.</p>
+<p>To run every sample against every fault and get a graded report, use <code>tests/chaos/campaign.py</code>.</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="Crash a driver" duration="4">
+        <p>On QNX a driver runs as a process, outside the kernel. If it dies, the rest of the system keeps running, and a supervisor can start it again. GhostBoard runs its three drivers under QNX&#39;s <strong>System Launch and Monitor</strong> (<code>slm</code>), configured to restart any of them that exits.</p>
+<p>Start a temperature sensor and a program that reads it once a second:</p>
+<pre><code language="language-bash" class="language-bash">tools/ghost start chip-mcp9808
+tools/ghost tty /data/ghostboard/samples/mcp9808
+</code></pre>
+<p>In another terminal, kill the I2C driver the hard way:</p>
+<pre><code language="language-bash" class="language-bash">tools/ghost crash i2c-ghost
+</code></pre>
+<p>The program&#39;s next read fails, and it prints <code>mcp9808: read failed</code>, along with <code>Bad file descriptor</code> messages from the I2C library: its connection was to the process that just died. SLM starts a new <code>i2c-ghost</code> within about a second. The program closes the bus, opens it again on its next read, and goes back to printing <code>25.0000 C</code>. Nothing else on the system noticed.</p>
+<aside class="special"><p><code>mcp9808</code> is a small example in the GhostBoard repository (<code>examples/chip-demo</code>). It calls <code>smbus_cleanup()</code> after a failed read, so the next read opens the bus again. It is built against a copy of QNX&#39;s I2C client library with a fix that lets it reopen the bus after a driver restart. </p>
+</aside>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="Write a hardware test" duration="5">
+        <p>A scenario is a text file that says what to do and what to expect. Save this as <code>my-test.scn</code>:</p>
+<pre><code>board led-button
+run led-button
+wait 0.6
+expect led1.on == false within 1
+set btn1 click 120
+expect led1.on == true within 2
+</code></pre>
+<p>Run it:</p>
+<pre><code language="language-bash" class="language-bash">tests/conformance/scenario.py my-test.scn
+</code></pre>
+<p>The output is <code>PASS</code> and the time it took. A failing test prints the line that failed.</p>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="How it works" duration="4">
+        <p>On QNX a driver is a normal process. A <em>resource manager</em> registers a path in <code>/dev</code>; when a program opens it and sends a message, QNX delivers the message to that process and waits for its reply. The program cannot tell whether the process behind the path is talking to a chip or to a model of one.</p>
+<ul>
+<li>GPIO: <code>ghostd</code> registers <code>/dev/gpio/msg</code> and speaks the same message protocol as QNX&#39;s <code>rpi_gpio</code> driver.</li>
+<li>I2C and SPI: <code>i2c-ghost</code> and <code>spi-ghost</code> are built on QNX&#39;s driver frameworks, <code>libi2c-master</code> and <code>libio-spi</code>. The frameworks create <code>/dev/i2c1</code> and <code>/dev/io-spi/...</code> and handle <code>devctl()</code>. The two drivers forward each transfer to <code>ghostd</code> with <code>MsgSend()</code>.</li>
+<li>Each chip is a small model that reads and writes registers like the real part.</li>
+</ul>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="Clean up" duration="1">
+        <pre><code language="language-bash" class="language-bash">tools/ghost stop
+tools/ghost down
+</code></pre>
+
+
+      </google-codelab-step>
+    
+      <google-codelab-step label="Next steps" duration="1">
+        <ul>
+<li>Add a sensor that GhostBoard does not include, from a text file: see <code>docs/adding-a-chip.md</code> in the repository.</li>
+<li>Try the other boards in <code>boards/</code>. Each matches one of QNX&#39;s hardware samples.</li>
+<li>Run <code>tests/conformance/run.py</code> to run all of QNX&#39;s hardware samples against the virtual hardware.</li>
+</ul>
+
+
+      </google-codelab-step>
+    
+  </google-codelab>
+
+  <script src="https://storage.googleapis.com/claat-public/native-shim.js"></script>
+  <script src="https://storage.googleapis.com/claat-public/custom-elements.min.js"></script>
+  <script src="https://storage.googleapis.com/claat-public/prettify.js"></script>
+  <script src="https://storage.googleapis.com/claat-public/codelab-elements.js"></script>
+  <script src="//support.google.com/inapp/api.js"></script>
+
+</body>
+</html>

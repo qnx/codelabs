@@ -1,6 +1,6 @@
 id: qnx-audio-qemu
 title: Sound on QNX 8.0 in QEMU: from a Silent VM to a Supervised Real-Time Audio App
-summary: Give a QNX 8.0 QEMU guest a sound card, play and loop back audio with libasound, keep it running under CPU load with SCHED_FIFO, restart it with SLM, guard a setting with a resource manager, and keep sound playing through a crash with message passing.
+summary: Give a QNX 8.0 QEMU guest a sound card, play and loop back audio with libasound, keep it running under CPU load with SCHED_FIFO, restart it with SLM, guard a setting with a resource manager, keep sound playing through a crash with message passing, and confine the processing with a security policy.
 categories: Audio, Porting & Open Source
 tags: intermediate
 platforms: QEMU
@@ -27,7 +27,7 @@ and at the end, a guard that keeps sound playing while the processing crashes:
 libasound ─► guard (owns the device, SCHED_FIFO 53) ◄── MsgSend / MsgReply ──► proc (the processing, 50)
 ```
 
-Everything here comes from [openmha-qnx](https://github.com/usv240/openmha-qnx), a port of the openMHA hearing-aid library to QNX 8.0. You do not build openMHA in this codelab. You build only the small pieces, so you can finish in about 75 minutes.
+Everything here comes from [openmha-qnx](https://github.com/usv240/openmha-qnx), a port of the openMHA hearing-aid library to QNX 8.0. You do not build openMHA in this codelab. You build only the small pieces, so you can finish in about 90 minutes.
 
 **What you will learn:**
 
@@ -38,10 +38,11 @@ Everything here comes from [openmha-qnx](https://github.com/usv240/openmha-qnx),
 * How to make QNX SLM restart io-snd and your program, including the wrapper io-snd needs
 * How to write a resource manager that refuses unsafe settings with `EPERM`
 * How to keep sound playing while the processing crashes, with `MsgSend()`, `MsgReply()` and a deadline on `MsgReceive()`
+* How to record a QNX security policy, read it, and enforce it, so the processing cannot reach the sound card or the guard even as root
 
 **What you will need:**
 
-* A QNX Everywhere licence (free for non-commercial use) and QNX SDP 8.0 installed in `~/qnx800`, with these packages from the QNX Software Center: io-snd, libasound, the sound utilities, QNX System Launch and Monitor (SLM), and `mkqnximage`
+* A QNX Everywhere licence (free for non-commercial use) and QNX SDP 8.0 installed in `~/qnx800`, with these packages from the QNX Software Center: io-snd, libasound, the sound utilities, QNX System Launch and Monitor (SLM), and `mkqnximage`; for step 10 also "Security - Security Policy - Support"
 * A Linux x86_64 host, or WSL2 on Windows, for the build (this codelab was written with Ubuntu 22.04 in WSL2 for the build and QEMU 11.1 on Windows to run the VM)
 * QEMU 8.2 or later. QEMU added `virtio-sound-pci` in 8.2
 * `git`, `ssh` and an SSH key pair (`ssh-keygen -t ed25519` if you have none)
@@ -58,8 +59,9 @@ Everything here comes from [openmha-qnx](https://github.com/usv240/openmha-qnx),
 | | SLM restarts io-snd and the app, with the wrapper io-snd needs |
 | | A resource manager that refuses unsafe settings with `EPERM` |
 | | A guard over message passing that keeps sound playing through a crash |
+| | A recorded and enforced security policy that keeps the processing from the device and the guard |
 
-**Tested:** every step was run on QNX SDP 8.0 with QEMU 11.1 on Windows 11 (build in WSL2 Ubuntu 22.04), and the outputs shown are from that run. An automated review of the codelab's pull request found three errors (a buffer pointer in the transfer loop, the direction of two arrows, and a port clash between the two VMs); all three are fixed.
+**Tested:** every step was run on QNX SDP 8.0 with QEMU 11.1 on Windows 11 (build in WSL2 Ubuntu 22.04), and the outputs shown are from that run.
 
 ---
 
@@ -395,6 +397,10 @@ loopback: 30.0 s, blocks processed 310 of 1875 expected, audio lost about 25040 
 loopback: 30.0 s, blocks processed 1870 of 1875 expected, audio lost about 80 ms, restarts 0 (capture overruns 0, playback underruns 0)
 ```
 
+![Blocks processed in 30 s under two priority-20 hogs: 310 of 1875 at the default priority, 1870 of 1875 at SCHED_FIFO 50](sched-fifo.png)
+
+**Checkpoint:** your `SCHED_FIFO` run processes nearly all expected blocks, and the default-priority run loses most of the 25 s the hogs ran.
+
 For comparison, openMHA's audio thread in the same setup (two hogs at priority 20, 60 s windows) processed 274 of 4018 blocks at default priority and 4006 of 4015 at `SCHED_FIFO` 50.
 
 **Why it works end to end.** The application thread is only one link. The virtio driver's threads must also run above the load. Patch 0002 from step 4 puts them at io-snd's data priority (25) and interrupt priority (50). Before that patch, the same test processed 283 of 1527 blocks even with the application at `SCHED_FIFO` 50. You set these priorities in io-snd's `[global]` section (`data_thread_prio`, `intr_thread_prio`).
@@ -691,6 +697,10 @@ Read it from the top:
 * The 1 s `SIGSTOP`: 1040 ms of fallback, and processing resumed by itself after `SIGCONT`.
 * The guard's own crash: `proc` saw `MsgSend()` fail, kept its pid, and connected to the new guard, which then played 617 of 617 blocks processed.
 
+![What the guard played in that run, block by block: processed sound, the guard's fallback while proc was missing or hung, and nothing only while the guard itself was down](guard-run.png)
+
+**Checkpoint:** in your `guard.log`, every "processed audio again" line ends with "none silent", and the second guard's count shows all of its blocks processed.
+
 The guard's crash is the one fault that does cost sound, so keep the guard small. Here it is under 190 lines and does nothing but move, check and limit samples.
 
 <aside class="negative">
@@ -712,6 +722,150 @@ With it, `kill -9` of openMHA costs processing, not sound: the test suite (`targ
 
 ---
 
+## Confine the processing with a security policy
+Duration: 12:00
+
+In step 9 `proc` cannot silence the speaker by crashing. But it runs as root, and root may do anything: open the sound card itself, kill the guard, load another policy. A QNX **security policy** (`secpol`) gives every process a **type**, and in secure mode a process may use only the abilities and connections its type is given, even as root. You do not write the policy from nothing: you record what the system does, read it, and then enforce it.
+
+You need the SDP's "Security - Security Policy - Support" package for this step (`mkqnximage` says so if it is missing).
+
+### Record (host, then target)
+
+Stop the step 9 VM (`shutdown` on the target), then build an image that records instead of enforcing:
+
+```bash
+mkdir -p ~/qnx-audio-lab/image-dev && cd ~/qnx-audio-lab/image-dev
+mkqnximage --type=qemu --arch=x86_64 --noprompt --ssh-ident=$HOME/.ssh/id_ed25519.pub \
+  --hostname=qnxaudio --ram=512M --cpu=2 --ip=dhcp --graphics=no --data-size=1024 \
+  --secpol=develop --force --clean
+~/openmha-qnx/host/run-qemu.sh none ~/qnx-audio-lab/image-dev/output
+```
+
+In your second terminal, copy the programs onto the new image's `/data` (it is a new disk; the new VM also has a new host key, so remove the old one first):
+
+```bash
+ssh-keygen -R "[127.0.0.1]:2222"
+scp -O -P 2222 ~/qnx-audio-lab/out/* root@127.0.0.1:/data/
+```
+
+`--secpol=develop` starts `secpolgenerate`, which lets everything happen and writes down who did what, by type. Run the guard and `proc` as in step 9, each under a new type of its own with `on -T`, and `proc` also as its own user, uid 1000 (`qnxuser`), with `on -u`. Then break things as before, so that the recording sees everything the two do (target):
+
+```sh
+sh /data/snd-start.sh
+export LD_LIBRARY_PATH=/data/snd/lib:$LD_LIBRARY_PATH
+on -T lab_guard_t /data/guard > /tmp/guard.log 2>&1 & G=$!
+sleep 1; on -T lab_proc_t -u 1000:1000 /data/proc > /tmp/proc.log 2>&1 & P=$!
+sleep 4; kill -9 $P
+sleep 2; on -T lab_proc_t -u 1000:1000 /data/proc >> /tmp/proc.log 2>&1 & P=$!
+sleep 3; kill -STOP $P; sleep 1; kill -CONT $P
+sleep 3; kill -9 $G
+sleep 2; on -T lab_guard_t /data/guard >> /tmp/guard.log 2>&1 & G=$!
+sleep 6; pidin -F "%a %N %U %_" | grep -E " guard | proc "; kill $G $P
+```
+
+You should see the two with their users and types, from this project's run:
+
+```text
+ 1019928 proc                     1000 lab_proc_t
+ 1064982 guard                       0 lab_guard_t
+```
+
+<aside class="negative">
+While recording, do <strong>not</strong> try the things you want refused (opening the sound card as <code>lab_proc_t</code>, killing the guard). In develop mode they succeed, and the recording then allows them.
+</aside>
+
+### Read what was recorded (host)
+
+The recording is a policy file. Fetch it with `cat` over SSH (`/dev/secpolgenerate/policy` reports a size of 0, so `scp` would copy nothing), and look at your two types:
+
+```bash
+ssh -p 2222 root@127.0.0.1 cat /dev/secpolgenerate/policy > ~/qnx-audio-lab/lab-recorded.policy
+grep -A9 "Rules for type lab_" ~/qnx-audio-lab/lab-recorded.policy
+```
+
+```text
+# === Rules for type lab_guard_t ============
+allow_attach lab_guard_t {
+    /dev/name/local/lab-guard
+};
+allow lab_guard_t self:ability {
+    prot_exec
+    map_fixed
+    public_channel
+    channel_connect:user_root_t
+};
+--
+# === Rules for type lab_proc_t ============
+allow lab_proc_t self:ability {
+    nonroot
+    prot_exec
+    map_fixed
+    channel_connect:lab_guard_t
+};
+```
+
+That is the whole design, written down by the OS. The guard may register one name and connect to io-snd (started from root's shell, so its type is `user_root_t`). `proc` may connect to the guard and nothing else: no sound card, no signals, no names.
+
+One thing in the file needs a hand edit. io-snd's rule says `mem_phys:<addresses>`, with a WARNING above it: it recorded the physical addresses of io-snd's DMA buffers in this boot, and they are elsewhere in the next one. Let io-snd map physical memory at any address (it is a driver), then compile the result to check it:
+
+```bash
+cd ~/qnx-audio-lab
+awk '/WARNING: Process io-snd/ {w=1; next} w && /^ *mem_phys:/ {print "    mem_phys"; w=0; next} {print}' \
+    lab-recorded.policy > lab.policy
+secpolcompile -o /tmp/lab.bin lab.policy && echo compiled
+```
+
+### Enforce (host, then target)
+
+Stop the VM, and build the same image with the policy loaded at boot and enforced:
+
+```bash
+mkdir -p ~/qnx-audio-lab/image-secure && cd ~/qnx-audio-lab/image-secure
+mkqnximage --type=qemu --arch=x86_64 --noprompt --ssh-ident=$HOME/.ssh/id_ed25519.pub \
+  --hostname=qnxaudio --ram=512M --cpu=2 --ip=dhcp --graphics=no --data-size=1024 \
+  --secpol=secure --policy=$HOME/qnx-audio-lab/lab.policy --force --clean
+~/openmha-qnx/host/run-qemu.sh none ~/qnx-audio-lab/image-secure/output
+```
+
+Copy the programs again (`ssh-keygen -R` and `scp` as above), start the guard and `proc` as before, and then try what they should not be able to do (target):
+
+```sh
+sh /data/snd-start.sh
+export LD_LIBRARY_PATH=/data/snd/lib:$LD_LIBRARY_PATH
+on -T lab_guard_t /data/guard > /tmp/guard.log 2>&1 & G=$!
+sleep 1; on -T lab_proc_t -u 1000:1000 /data/proc > /tmp/proc.log 2>&1 & P=$!
+sleep 4; cat /tmp/proc.log
+on -T lab_proc_t -u 1000:1000 /bin/sh -c ": < /dev/snd/pcmC0D0p"   # proc's type opens the sound card
+on -T lab_proc_t -u 1000:1000 /bin/sh -c "kill -9 $G"              # proc's type kills the guard
+on -T lab_guard_t /bin/sh -c "kill -9 $P"                          # the guard's type kills proc
+secpolpush /proc/boot/secpol.bin                                   # root loads another policy
+pidin -F "%a %N %U %_" | grep -E " guard | proc "
+```
+
+From this project's run:
+
+```text
+proc: pid 872471 connected to the guard
+/bin/sh: cannot open /dev/snd/pcmC0D0p: Operation not permitted
+/bin/sh: kill: 856085: Operation not permitted
+/bin/sh: kill: 872471: Operation not permitted
+secpolpush: failed to push policy: Operation not permitted
+  856085 guard                       0 lab_guard_t
+  872471 proc                     1000 lab_proc_t
+```
+
+**Checkpoint:** `proc` connected to the guard and sound plays as in step 9, all four attempts end in `Operation not permitted`, and both processes are still running.
+
+<aside class="positive">
+<strong>Why <code>proc</code> also runs as its own user.</strong> A type limits abilities and connections; a signal between two processes of the same user needs no ability. In a first run of this step both ran as root, and <code>kill -9</code> of the guard from <code>lab_proc_t</code> succeeded under the enforced policy. Types and users work together: here the type decides what <code>proc</code> may reach, and the user decides whom it may signal.
+</aside>
+
+### In the full chain
+
+[`target/secpol/hearing.policy`](https://github.com/usv240/openmha-qnx/blob/main/target/secpol/hearing.policy) is the same procedure for the whole hearing aid. SLM starts each service under its type with `<SLM:type>` in `slm-hearing.xml` (SLM requires a type for every component once a policy is loaded, and ignores the tag without one). openMHA's type, `mha_t`, has no connection to io-snd and no signals, whatever its uid; the guard's type may send only signal 9; and the web panel and the scene classifier may reach only `/dev/mha`. The project's test suite passes all of its checks under it.
+
+---
+
 ## Where to go next
 Duration: 2:00
 
@@ -724,6 +878,7 @@ You now have every QNX piece of the openmha-qnx hearing-aid chain in small form:
 | `slm-audio.xml` | `target/slm-hearing.xml`: io-snd, openMHA and `/dev/mha` in a session chain |
 | `toned` and `/dev/tone` | `mha-resmgr` and `/dev/mha`: limit rules, read-only by default, kept settings, control token |
 | `guard` and `proc` | `hearing-guard` and openMHA's `MHAIOqnxmsg` plugin (patch 0008): deadline, fallback, ceiling, watchdog |
+| `lab.policy` with `lab_guard_t` and `lab_proc_t` | `target/secpol/hearing.policy`: a type for each of the six services, set by SLM |
 
 To build and run the whole chain (it builds openMHA, so it takes longer: 6 to 8 minutes with 4 compiler jobs), first stop the codelab's VM (`shutdown` on the target, or close its QEMU window): both VMs forward host port 2222 for SSH, so the second one cannot start while the first runs.
 
@@ -784,3 +939,5 @@ These are real dead ends from this project.
 | The SSH session freezes during step 6 | Expected: `sshd` runs at priority 10, below the hogs. It comes back when they stop |
 | About 1-3% of blocks lost with real host audio (`dsound`) | Host audio timing under emulation. Use the `none` backend for measurements |
 | Howling | Speakers next to the microphone. Use headphones |
+| Under the enforced policy io-snd fails with "Failed to map shared dma memory pool" | The recorded `mem_phys:<addresses>` rule for io-snd: its DMA buffers move between boots. Replace it with `mem_phys` (the `awk` line in step 10) and rebuild the image |
+| `on -T` says `Operation not permitted` on the secure image | The recording never saw root's shell switch to that type. Start the program that way once on the develop image, record again |

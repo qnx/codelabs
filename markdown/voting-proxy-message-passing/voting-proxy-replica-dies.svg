@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640" width="960" height="640" role="img" aria-labelledby="t d">
+<title id="t">A replica dies: the death pulse, then a vote of the two that are left</title>
+<desc id="d">Sequence diagram. A shell command kills replica 1. The process manager sends the proxy a CODE_DEATH pulse. The voter's reap() asks waitpid() with WNOHANG about each replica; replica 1 has ended, so it is collected and taken out of the vote. The next request goes to the workers of replicas 0 and 2 only, and the client gets its reply when those two agree. Replica 1 is not started again.</desc>
+<defs>
+<marker id="amsg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1a73e8"/></marker>
+<marker id="apulse" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#e37400"/></marker>
+<marker id="ajob" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5f6368"/></marker>
+<marker id="adeath" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c5221f"/></marker>
+<marker id="aok" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#188038"/></marker>
+</defs>
+<rect width="960" height="640" fill="#ffffff"/>
+<rect x="8.0" y="18" width="124" height="40" rx="8" fill="#ffffff" stroke="#202124" stroke-width="1.5"/>
+<text x="70" y="44" text-anchor="middle" fill="#202124" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;font-weight:600">client</text>
+<line x1="70" y1="58" x2="70" y2="560" stroke="#9aa0a6" stroke-width="1.5" stroke-dasharray="4 5"/>
+<rect x="148.0" y="18" width="124" height="40" rx="8" fill="#ffffff" stroke="#202124" stroke-width="1.5"/>
+<text x="210" y="44" text-anchor="middle" fill="#202124" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;font-weight:600">shell</text>
+<line x1="210" y1="58" x2="210" y2="560" stroke="#9aa0a6" stroke-width="1.5" stroke-dasharray="4 5"/>
+<rect x="288.0" y="18" width="124" height="40" rx="8" fill="#ffffff" stroke="#202124" stroke-width="1.5"/>
+<text x="350" y="44" text-anchor="middle" fill="#202124" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;font-weight:600">replica 1</text>
+<line x1="350" y1="58" x2="350" y2="118" stroke="#9aa0a6" stroke-width="1.5" stroke-dasharray="4 5"/>
+<rect x="430.0" y="18" width="150" height="40" rx="8" fill="#ffffff" stroke="#202124" stroke-width="1.5"/>
+<text x="505" y="44" text-anchor="middle" fill="#202124" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;font-weight:600">process manager</text>
+<line x1="505" y1="58" x2="505" y2="560" stroke="#9aa0a6" stroke-width="1.5" stroke-dasharray="4 5"/>
+<rect x="603.0" y="18" width="124" height="40" rx="8" fill="#ffffff" stroke="#202124" stroke-width="1.5"/>
+<text x="665" y="44" text-anchor="middle" fill="#202124" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;font-weight:600">voter</text>
+<line x1="665" y1="58" x2="665" y2="560" stroke="#9aa0a6" stroke-width="1.5" stroke-dasharray="4 5"/>
+<rect x="783.0" y="18" width="124" height="40" rx="8" fill="#ffffff" stroke="#202124" stroke-width="1.5"/>
+<text x="845" y="44" text-anchor="middle" fill="#202124" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;font-weight:600">replicas 0, 2</text>
+<line x1="845" y1="58" x2="845" y2="560" stroke="#9aa0a6" stroke-width="1.5" stroke-dasharray="4 5"/>
+<text x="845" y="76" text-anchor="middle" fill="#5f6368" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:11px">through workers 0 and 2</text>
+<text x="210" y="76" text-anchor="middle" fill="#5f6368" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:11px">in target 2</text>
+<line x1="214" y1="110" x2="346" y2="110" stroke="#c5221f" stroke-width="2" marker-end="url(#adeath)"/>
+<text x="280" y="102" text-anchor="middle" fill="#c5221f" style="font-family:'Roboto Mono',Consolas,'DejaVu Sans Mono',monospace;font-size:12px">kill &lt;pid&gt;</text>
+<path d="M339,107 l22,22 m0,-22 l-22,22" stroke="#c5221f" stroke-width="3"/>
+<text x="366" y="136" text-anchor="start" fill="#c5221f" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px">the process ends</text>
+<line x1="509" y1="175" x2="656" y2="175" stroke="#e37400" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#apulse)"/>
+<text x="585" y="168" text-anchor="middle" fill="#e37400" style="font-family:'Roboto Mono',Consolas,'DejaVu Sans Mono',monospace;font-size:12px">CODE_DEATH</text>
+<text x="493" y="160" text-anchor="end" fill="#5f6368" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px">a process died</text>
+<text x="493" y="176" text-anchor="end" fill="#5f6368" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px">(asked for with</text>
+<text x="493" y="192" text-anchor="end" fill="#5f6368" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px">procmgr_event_notify())</text>
+<rect x="580" y="195" width="270" height="132" rx="8" fill="#ffffff" stroke="#202124" stroke-width="1.5"/>
+<text x="592" y="217" text-anchor="start" fill="#202124" style="font-family:'Roboto Mono',Consolas,'DejaVu Sans Mono',monospace;font-size:13px;font-weight:600">reap():</text>
+<text x="592" y="237" text-anchor="start" fill="#202124" style="font-family:'Roboto Mono',Consolas,'DejaVu Sans Mono',monospace;font-size:12px">waitpid(pid, WNOHANG) for</text>
+<text x="592" y="253" text-anchor="start" fill="#202124" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px">each replica</text>
+<text x="592" y="275" text-anchor="start" fill="#c5221f" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px">replica 1 has ended: collected,</text>
+<text x="592" y="293" text-anchor="start" fill="#c5221f" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px">and out of the vote</text>
+<text x="592" y="313" text-anchor="start" fill="#5f6368" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px">replicas 0 and 2 have not: no change</text>
+<line x1="74" y1="365" x2="661" y2="365" stroke="#1a73e8" stroke-width="2" marker-end="url(#amsg)"/>
+<text x="150" y="357" text-anchor="middle" fill="#1a73e8" style="font-family:'Roboto Mono',Consolas,'DejaVu Sans Mono',monospace;font-size:12px">MsgSend()</text>
+<text x="675" y="387" text-anchor="start" fill="#202124" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px">hand_out(): only to the</text>
+<text x="675" y="403" text-anchor="start" fill="#202124" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px">workers of replicas 0 and 2</text>
+<line x1="669" y1="415" x2="841" y2="415" stroke="#5f6368" stroke-width="2" marker-end="url(#ajob)"/>
+<line x1="841" y1="450" x2="669" y2="450" stroke="#e37400" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#apulse)"/>
+<text x="755" y="443" text-anchor="middle" fill="#e37400" style="font-family:'Roboto Mono',Consolas,'DejaVu Sans Mono',monospace;font-size:12px">CODE_DONE (slot 0)</text>
+<line x1="841" y1="480" x2="669" y2="480" stroke="#e37400" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#apulse)"/>
+<text x="755" y="473" text-anchor="middle" fill="#e37400" style="font-family:'Roboto Mono',Consolas,'DejaVu Sans Mono',monospace;font-size:12px">CODE_DONE (slot 2)</text>
+<text x="655" y="505" text-anchor="end" fill="#188038" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;font-weight:600">vote(): replicas 0 and 2 agree</text>
+<line x1="661" y1="525" x2="74" y2="525" stroke="#1a73e8" stroke-width="2" marker-end="url(#amsg)"/>
+<text x="150" y="517" text-anchor="middle" fill="#1a73e8" style="font-family:'Roboto Mono',Consolas,'DejaVu Sans Mono',monospace;font-size:12px">MsgReply()</text>
+<rect x="20" y="572" width="920" height="44" rx="6" fill="#fef7e0" stroke="#f9ab00" stroke-width="1"/>
+<text x="32" y="591" text-anchor="start" fill="#202124" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px">No restart: replica 1 stays out. With two replicas left, both must agree; with one, the proxy refuses requests.</text>
+<text x="32" y="608" text-anchor="start" fill="#202124" style="font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px">If a request reaches worker 1 before the death pulse, its failed MsgSend() takes replica 1 out first; reap() then only collects it.</text>
+</svg>

@@ -1,24 +1,5 @@
 window.CODELABS = [
   {
-    "id": "ghostboard-no-hardware",
-    "title": "Run QNX's Raspberry Pi Hardware Samples with No Hardware",
-    "summary": "Run QNX’s own hardware samples on QNX 8.0 in QEMU with virtual parts, break the parts on purpose, fix a real bug in a sample, and watch QNX’s message passing at work.",
-    "authors": "Mohit Rawat",
-    "href": "ghostboard-no-hardware/index.html",
-    "duration": 57,
-    "updated": "2026-12-11T18:01:04+05:30",
-    "published": "2026-12-10",
-    "featured": false,
-    "topics": [
-      "Getting Started",
-      "Camera & Sensors"
-    ],
-    "level": "beginner",
-    "platforms": [
-      "QEMU"
-    ]
-  },
-  {
     "id": "qnx-oss-self-hosted-contribution-guidelines",
     "title": "Contributing Self-Hosted Open-Source Packages to QNX OSS",
     "summary": "The requirements, best practices and submission workflow for contributing APKBUILD packages to qnx-ports for publication on oss.qnx.com.",

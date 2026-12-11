@@ -15,6 +15,10 @@ feedback_link: https://github.com/qnx/codelabs/issues
 ## Overview
 Duration: 3:00
 
+**Source code on GitHub:** [github.com/Mohit242-bit/ghostboard](https://github.com/Mohit242-bit/ghostboard)
+
+This codelab teaches one task: testing QNX hardware code when you have no hardware.
+
 By the end of this codelab, QNX's own temperature sample will have printed a temperature that is wrong, you will have fixed it in C, and your version will refuse to print it:
 
 ```

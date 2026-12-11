@@ -46,6 +46,14 @@ Everything here comes from [openmha-qnx](https://github.com/usv240/openmha-qnx),
 * A Linux x86_64 host, or WSL2 on Windows, for the build (this codelab was written with Ubuntu 22.04 in WSL2 for the build and QEMU 11.1 on Windows to run the VM)
 * QEMU 8.2 or later. QEMU added `virtio-sound-pci` in 8.2
 * `git`, `ssh` and an SSH key pair (`ssh-keygen -t ed25519` if you have none)
+* On Windows: QEMU 11.1 for Windows and Git for Windows, whose **Git Bash** you use for `ssh` and `scp` (see below)
+
+<aside class="positive">
+<strong>On Windows with WSL, three rules save most of the trouble.</strong>
+(1) Build in WSL, run QEMU on Windows: WSL's Ubuntu 22.04 has QEMU 6.2, too old for the sound card.
+(2) Run every <code>ssh</code> and <code>scp</code> to the VM from <strong>Git Bash</strong> on Windows, not from WSL (WSL cannot reach Windows' 127.0.0.1 unless you set <code>networkingMode=mirrored</code>) and not from PowerShell (Windows' own OpenSSH 9.5 fails with "Corrupted MAC on input" unless you add <code>-c aes128-ctr -o MACs=hmac-sha2-256</code>).
+(3) Make the key pair once, on Windows, in Git Bash (<code>ssh-keygen -t ed25519</code>), and in WSL pass its public half to <code>mkqnximage</code> as <code>--ssh-ident=/mnt/c/Users/&lt;you&gt;/.ssh/id_ed25519.pub</code>. In Git Bash, the WSL files are under <code>//wsl$/Ubuntu-22.04/home/&lt;you&gt;/</code>.
+</aside>
 
 <aside class="positive">
 <strong>Only want sound?</strong> The virtio sound driver has its own short codelab: <a href="https://github.com/Midknight56/qnx-virtio-snd">Midknight56/qnx-virtio-snd</a>, folder <code>codelab/</code>. It covers playback, capture and mixing with the driver's test scripts. This codelab goes on to timing, supervision and access control.
@@ -61,7 +69,7 @@ Everything here comes from [openmha-qnx](https://github.com/usv240/openmha-qnx),
 | | A guard over message passing that keeps sound playing through a crash |
 | | A recorded and enforced security policy that keeps the processing from the device and the guard |
 
-**Tested:** every step was run on QNX SDP 8.0 with QEMU 11.1 on Windows 11 (build in WSL2 Ubuntu 22.04), and the outputs shown are from that run.
+**Tested:** every step was run on QNX SDP 8.0 with QEMU 11.1 on Windows 11 (build in WSL2 Ubuntu 22.04), and the outputs shown are from that run. A second, fresh run on 10 December 2026 followed the text as a newcomer would, from a new clone, in about 45 minutes; every on-target result matched, and the Windows steps it tripped on are now spelled out above.
 
 ---
 
@@ -83,7 +91,7 @@ qemu-system-x86_64 --version
 qemu-system-x86_64 -device help | grep virtio-sound
 ```
 
-You should see a version of 8.2 or later, and a line that names `virtio-sound-pci`.
+You should see a version of 8.2 or later, and a line that names `virtio-sound-pci`. On Windows, check the Windows QEMU instead, in Git Bash: `"/c/Program Files/qemu/qemu-system-x86_64.exe" -device help | grep virtio-sound`.
 
 <aside class="negative">
 <strong>No <code>virtio-sound-pci</code>?</strong> Ubuntu 22.04 ships QEMU 6.2, which is too old. Use Ubuntu 24.04 (QEMU 8.2.2, the version the driver was first tested with), build a newer QEMU, or run QEMU on Windows with <code>host/run-qemu.ps1</code> from the repo (tested with QEMU 11.1).
@@ -139,7 +147,18 @@ The first argument of `run-qemu.sh` picks the host side of the sound card:
 | `pa`, `pipewire`, `alsa` | Your speakers and microphone | Hearing the tone and the loopback. Use headphones: speakers next to the microphone can howl |
 | `wav` | Writes the guest's playback to `guest-out.wav` (no capture) | Checking the tone in an audio editor |
 
-On Windows, run QEMU from PowerShell instead: `.\host\run-qemu.ps1 -Image <folder with ifs.bin and disk-qemu> -Audio silent` (`-Audio dsound` for your speakers and microphone).
+On Windows, run QEMU from PowerShell instead, in a Windows clone of the repo:
+
+```text
+.\host\run-qemu.ps1 -InPlace -Image \\wsl$\Ubuntu-22.04\home\<you>\qnx-audio-lab\image\output -Audio silent
+```
+
+It differs from `run-qemu.sh` in four ways:
+
+* It starts QEMU in the background and returns, printing QEMU's pid. You stop the VM with `Stop-Process -Id <pid>` (the pid is also in `host\qemu.pid`); there is no window and no Ctrl+C.
+* The serial console log is `host\console.log` in the repo, not `~/qnx-audio-lab/console.log`.
+* Use `-Audio silent` for the `none` backend above. `-Audio none` means *no sound card at all*, and io-snd will find nothing.
+* Without `-InPlace` it copies the image into the repo's `host\image` first. If PowerShell refuses to run the script, run it once as `powershell -ExecutionPolicy Bypass -File .\host\run-qemu.ps1 ...`.
 
 In the second terminal, log in after about 30 seconds:
 
@@ -148,10 +167,10 @@ ssh -p 2222 root@127.0.0.1
 uname -a
 ```
 
-You should get a root prompt on the guest, and `uname -a` should start with `QNX qnxaudio 8.0.0`. If SSH is refused, wait a little longer: the serial console log `~/qnx-audio-lab/console.log` shows how far the boot has got.
+You should get a root prompt on the guest, and `uname -a` should start with `QNX qnxaudio 8.0.0`. If SSH is refused, wait a little longer: the serial console log `~/qnx-audio-lab/console.log` (on Windows, `host\console.log`) shows how far the boot has got.
 
 <aside class="positive">
-From here on, commands marked <strong>target</strong> run in this SSH session on QNX, and commands marked <strong>host</strong> run in a Linux terminal.
+From here on, commands marked <strong>target</strong> run in this SSH session on QNX, and commands marked <strong>host</strong> run in a Linux terminal; on Windows, the <code>ssh</code> and <code>scp</code> ones run in Git Bash.
 </aside>
 
 ---
@@ -161,7 +180,7 @@ Duration: 10:00
 
 ### Build the driver (host)
 
-Get the driver at the commit this codelab was tested with, and apply the two fixes from the repo:
+Get the driver at the commit this codelab was tested with, and apply the three fixes from the repo:
 
 ```bash
 source ~/qnx800/qnxsdp-env.sh
@@ -172,10 +191,11 @@ git checkout 109716e022f6fabc489b217b2614a41dc83ae62b
 git -c user.name=lab -c user.email=lab@localhost am ~/openmha-qnx/patches/qnx-virtio-snd/*.patch
 ```
 
-You should see no errors, and `git log --oneline -3` should show the two patches on top of `109716e`. What they fix:
+You should see no errors, and `git log --oneline -4` should show the three patches on top of `109716e`. What they fix:
 
 * **0001**: QEMU 11.1 reports a nonzero `latency_bytes` for every played period. The driver treated that as an error, so playback stalled. The patch judges a period by its status only.
 * **0002**: the driver's threads inherited priority 10 from io-snd, so any CPU load above priority 10 stopped the sound, however high the application ran. The patch creates them with io-snd's `ado_thread_create()` at io-snd's configured priorities: 25 for data threads and 50 for the interrupt thread. Step 6 depends on this.
+* **0003**: lets the driver find the sound card without PCI, on QEMU's ARM `virt` board. This codelab runs on x86_64 with PCI, where it changes nothing.
 
 Build the driver (a DLL that io-snd loads) and its status tool:
 
@@ -213,7 +233,7 @@ scp -O -P 2222 ~/qnx-audio-lab/out/* root@127.0.0.1:/data/
 `-O` uses the classic scp protocol; this project's helper scripts use it with the QNX image.
 
 <aside class="positive">
-<strong>QEMU on Windows?</strong> Run <code>scp</code> and <code>ssh</code> from PowerShell with the private key that matches the public key you gave <code>mkqnximage</code>. The build output is at <code>\\wsl$\Ubuntu-22.04\home\&lt;you&gt;\qnx-audio-lab\out</code>. PowerShell does not expand <code>*</code> for scp, so copy file by file: <code>Get-ChildItem \\wsl$\Ubuntu-22.04\home\&lt;you&gt;\qnx-audio-lab\out | ForEach-Object { scp -O -P 2222 $_.FullName root@127.0.0.1:/data/ }</code>
+<strong>QEMU on Windows?</strong> Run the same <code>scp</code> in Git Bash, from the WSL copy of <code>out</code>: <code>scp -O -P 2222 //wsl$/Ubuntu-22.04/home/&lt;you&gt;/qnx-audio-lab/out/* root@127.0.0.1:/data/</code>. Copied this way the programs lose their execute bit; <code>snd-start.sh</code>, the next command, puts it back.
 </aside>
 
 ### Start io-snd with the software mixer off (target)
@@ -496,6 +516,8 @@ Stop everything before the next step:
 slay -f slm loopback io-snd
 ```
 
+`slay` returns 1 when one of the names it was given has no process left, so a nonzero status here is normal.
+
 ---
 
 ## Guard a setting with a resource manager
@@ -583,7 +605,7 @@ level 70 (limit 85)
 The `n` at the start of the `ls -l` line means a named special file: a path that a resource manager has
 registered with the process manager, not a file on any disk.
 
-Stop it with `slay toned`.
+Stop it with `slay toned` (its exit status of 1 is normal).
 
 ### Lesson 1: check the form the consumer will use, not the raw text
 
@@ -731,7 +753,7 @@ You need the SDP's "Security - Security Policy - Support" package for this step 
 
 ### Record (host, then target)
 
-Stop the step 9 VM (`shutdown` on the target), then build an image that records instead of enforcing:
+Stop the step 9 VM from the host, not with `shutdown` on the target (that reboots the guest, and QEMU keeps port 2222): Ctrl+C in the `run-qemu.sh` terminal, or `Stop-Process -Id <pid>` on Windows. Then build an image that records instead of enforcing:
 
 ```bash
 mkdir -p ~/qnx-audio-lab/image-dev && cd ~/qnx-audio-lab/image-dev
@@ -780,6 +802,8 @@ The recording is a policy file. Fetch it with `cat` over SSH (`/dev/secpolgenera
 
 ```bash
 ssh -p 2222 root@127.0.0.1 cat /dev/secpolgenerate/policy > ~/qnx-audio-lab/lab-recorded.policy
+# on Windows, in Git Bash: ... > //wsl$/Ubuntu-22.04/home/<you>/qnx-audio-lab/lab-recorded.policy
+# (not from PowerShell 5.1, whose > writes UTF-16, which secpolcompile does not read)
 grep -A9 "Rules for type lab_" ~/qnx-audio-lab/lab-recorded.policy
 ```
 
@@ -873,14 +897,14 @@ You now have every QNX piece of the openmha-qnx hearing-aid chain in small form:
 
 | In this codelab | In the full chain |
 |---|---|
-| `tone`, `loopback` with `labpcm.h` | openMHA's `MHAIOalsa` plugin with patches 0003 to 0005 |
+| `tone`, `loopback` with `labpcm.h` | `hearing-guard`'s own libasound loop, which owns the sound card (without the guard, openMHA's `MHAIOalsa` plugin, patches 0003 to 0005) |
 | `SCHED_FIFO` 50 audio thread | `io.priority = 50` in `target/hearing-live.cfg` |
-| `slm-audio.xml` | `target/slm-hearing.xml`: io-snd, openMHA and `/dev/mha` in a session chain |
+| `slm-audio.xml` | `target/slm-hearing.xml`: io-snd, the guard, both openMHAs, `/dev/mha`, the classifier and the panel; only io-snd and the guard restart together |
 | `toned` and `/dev/tone` | `mha-resmgr` and `/dev/mha`: limit rules, read-only by default, kept settings, control token |
 | `guard` and `proc` | `hearing-guard` and openMHA's `MHAIOqnxmsg` plugin (patch 0008): deadline, fallback, ceiling, watchdog |
 | `lab.policy` with `lab_guard_t` and `lab_proc_t` | `target/secpol/hearing.policy`: a type for each of the six services, set by SLM |
 
-To build and run the whole chain (it builds openMHA, so it takes longer: 6 to 8 minutes with 4 compiler jobs), first stop the codelab's VM (`shutdown` on the target, or close its QEMU window): both VMs forward host port 2222 for SSH, so the second one cannot start while the first runs.
+To build and run the whole chain (it builds openMHA, so it takes longer: 6 to 8 minutes with 4 compiler jobs), first stop the codelab's VM from the host (Ctrl+C where `run-qemu.sh` runs, or `Stop-Process -Id <pid>` on Windows; `shutdown` on the target only reboots it): both VMs forward host port 2222 for SSH, so the second one cannot start while the first runs.
 
 ```bash
 source ~/qnx800/qnxsdp-env.sh
@@ -906,7 +930,7 @@ Read [docs/engineering-log.md](https://github.com/usv240/openmha-qnx/blob/main/d
 openmha-qnx is a software port and a demonstration. It is not a medical device, and it has not been fitted or validated for anyone's hearing.
 </aside>
 
-To stop QEMU, press `Ctrl+C` in the terminal where `run-qemu.sh` runs.
+To stop QEMU, press `Ctrl+C` in the terminal where `run-qemu.sh` runs (on Windows, `Stop-Process -Id <pid>` with the pid `run-qemu.ps1` printed).
 
 ---
 
@@ -941,3 +965,7 @@ These are real dead ends from this project.
 | Howling | Speakers next to the microphone. Use headphones |
 | Under the enforced policy io-snd fails with "Failed to map shared dma memory pool" | The recorded `mem_phys:<addresses>` rule for io-snd: its DMA buffers move between boots. Replace it with `mem_phys` (the `awk` line in step 10) and rebuild the image |
 | `on -T` says `Operation not permitted` on the secure image | The recording never saw root's shell switch to that type. Start the program that way once on the develop image, record again |
+| `ssh` or `scp` from PowerShell fails with "Corrupted MAC on input" | Windows' OpenSSH 9.5 with QEMU's user networking. Use Git Bash's `ssh`, or add `-c aes128-ctr -o MACs=hmac-sha2-256` |
+| `/data/tone: cannot execute - Permission denied` | The copy dropped the execute bit (scp from Windows over `\\wsl$`). Run `sh /data/snd-start.sh`, which restores it, or `chmod 755 /data/tone` |
+| SSH is refused and the console says the host key is invalid | An `mkqnximage` run that failed left empty host keys in `image/local`, and later runs reuse them, even with `--clean`. Delete the image folder and build again |
+| `run-qemu.ps1` prints a pid but SSH never answers | QEMU exited at once; the script now says so and shows QEMU's error. Check that `-Image` holds `ifs.bin` and `disk-qemu`, and that no other VM holds port 2222 |

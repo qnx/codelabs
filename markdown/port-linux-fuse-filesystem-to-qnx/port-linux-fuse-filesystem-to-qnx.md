@@ -78,11 +78,11 @@ On the host, clone QFuse at its release tag and build it:
 ```bash
 git clone https://github.com/gowtham0992/qfuse.git
 cd qfuse
-git checkout v0.9.2
+git checkout v0.9.3
 
 export QNX_SDP_ROOT="${QNX_SDP_ROOT:-$HOME/qnx800}"   # where your SDP is installed
 source "$QNX_SDP_ROOT/qnxsdp-env.sh"
-command -v qcc pkg-config patch python3 make          # all five must print a path
+command -v qcc pkg-config patch python3 make curl     # all six must print a path
 export QFUSE_ARCH=x86_64                              # or aarch64le, to match the target
 export QFUSE_REPO="$PWD"
 make install
@@ -105,7 +105,7 @@ Fetch the driver and look at what it asks of FUSE:
 
 ```bash
 python3 scripts/fetch-exfat.py
-mkdir -p /tmp/exfat && tar -xzf .cache/exfat-1.4.0.tar.gz -C /tmp/exfat --strip-components=1
+rm -rf /tmp/exfat && mkdir -p /tmp/exfat && tar -xzf .cache/exfat-1.4.0.tar.gz -C /tmp/exfat --strip-components=1
 python3 scripts/port-audit.py /tmp/exfat
 cd /tmp/exfat
 ```

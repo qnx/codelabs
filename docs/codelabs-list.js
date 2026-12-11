@@ -2,11 +2,11 @@ window.CODELABS = [
   {
     "id": "ghostboard-no-hardware",
     "title": "Run QNX's Raspberry Pi Hardware Samples with No Hardware",
-    "summary": "Blink an LED, press a button, read a sensor, then break it on purpose, on QNX 8.0 in QEMU, using QNX’s own hardware samples and GhostBoard’s virtual drivers.",
+    "summary": "Run QNX’s own hardware samples on QNX 8.0 in QEMU with virtual parts, break the parts on purpose, fix a real bug in a sample, and watch QNX’s message passing at work.",
     "authors": "Mohit Rawat",
     "href": "ghostboard-no-hardware/index.html",
-    "duration": 47,
-    "updated": "2026-12-10T11:55:52+05:30",
+    "duration": 57,
+    "updated": "2026-12-11T17:39:33+05:30",
     "published": "2026-12-10",
     "featured": false,
     "topics": [

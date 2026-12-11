@@ -34,25 +34,26 @@
                   feedback-link="https://github.com/qnx/codelabs/issues">
     
       <google-codelab-step label="Overview" duration="3">
-        <p>QNX&#39;s hardware samples (<a href="https://github.com/qnx/Raspberry-Pi-Hardware-Component-Samples" target="_blank">Raspberry-Pi-Hardware-Component-Samples</a>) blink LEDs, read sensors and drive displays on a Raspberry Pi. If you do not own a Pi, a breadboard and a handful of parts, you cannot try them.</p>
-<p>In this codelab you run those same sample programs, unmodified, on QNX 8.0 in QEMU. <strong>GhostBoard</strong> supplies the hardware: three small drivers that answer on the same device paths as the Raspberry Pi&#39;s drivers (<code>/dev/gpio/msg</code>, <code>/dev/i2c1</code>, <code>/dev/io-spi/spi0/dev0</code>), virtual parts behind them, and a web page that shows the parts.</p>
-<p class="image-container"><img alt="A QNX sample talks to /dev/gpio/msg, /dev/i2c1 and /dev/io-spi; GhostBoard&amp;rsquo;s three driver processes answer, with 25 virtual parts behind them" src="img/a6aaf4796885f25b.png"></p>
+        <p>By the end of this codelab, QNX&#39;s own temperature sample will have printed a temperature that is wrong, you will have fixed it in C, and your version will refuse to print it:</p>
+<pre><code>Temp: 24.50°C, Humidity: 45.00%
+SHT3X: CRC mismatch, reading discarded
+</code></pre>
+<p>You need no Raspberry Pi, no breadboard and no sensor. You run QNX&#39;s <a href="https://github.com/qnx/Raspberry-Pi-Hardware-Component-Samples" target="_blank">Raspberry Pi hardware samples</a>, unchanged, on QNX 8.0 in QEMU. <strong>GhostBoard</strong> provides three drivers on the same device paths as the Raspberry Pi&#39;s, with virtual parts behind them:</p>
+<p class="image-container"><img alt="Each QNX sample opens a /dev path. ghostd answers /dev/gpio/msg, i2c-ghost and spi-ghost answer the I2C and SPI paths and forward to ghostd, which holds the virtual parts" src="img/d027875689187061.png"></p>
 <h2 is-upgraded>What you will do</h2>
+<ol type="1">
+<li>Blink an LED and press a button</li>
+<li>Read a light sensor and change what it sees</li>
+<li>Unplug a sensor and add electrical noise</li>
+<li>Fix the temperature sample and prove the fix with a test</li>
+<li>Crash a driver, then freeze one and find who is waiting for whom</li>
+</ol>
+<h2 is-upgraded>What you will learn about QNX</h2>
 <ul>
-<li>Blink a virtual LED with QNX&#39;s <code>led-blink</code> sample, and press a virtual button</li>
-<li>Read a virtual light sensor over I2C, and change what it sees</li>
-<li>Break the hardware on purpose: unplug a sensor, inject electrical noise</li>
-<li>Find a real bug in QNX&#39;s SHT3x sample, fix it in C, and prove the fix with a test</li>
-<li>Kill a driver process and watch QNX restart it</li>
-<li>Freeze a driver and watch every program that needs it wait</li>
-</ul>
-<h2 is-upgraded>What you will learn</h2>
-<ul>
-<li>Why a QNX driver is just a process, and why that makes virtual hardware simple</li>
-<li>How a program reaches GPIO and I2C through a path in <code>/dev</code>, and how a button press reaches it as a pulse</li>
-<li>How to check a sensor&#39;s CRC, and how to test that check without breaking real parts</li>
-<li>How QNX&#39;s System Launch and Monitor (SLM) restarts a driver that dies</li>
-<li>How to see with <code>pidin</code> which process is waiting for which</li>
+<li>A driver is an ordinary process, reached through a path in <code>/dev</code></li>
+<li>A button press reaches a program as a pulse</li>
+<li>System Launch and Monitor (SLM) restarts a driver that dies</li>
+<li><code>pidin</code> shows which process is blocked on which</li>
 </ul>
 <h2 is-upgraded>What you&#39;ll need</h2>
 <ul>
@@ -132,6 +133,8 @@ tools/ghost tty /data/ghostboard/samples/led-blink
         <pre><code language="language-bash" class="language-bash">tools/ghost start led-button
 tools/ghost tty /data/ghostboard/samples/led-button
 </code></pre>
+<p>This is what happens when you press it:</p>
+<p class="image-container"><img alt="The sample asks ghostd to tell it when GPIO 20 changes, receives a pulse when you press, and sets GPIO 16 high" src="img/9fb8fcbd4a2b2eba.png"></p>
 <p>In the browser, hold down the button&#39;s <strong>press</strong> key: the LED lights. Let go: it goes out. The program asked QNX to send it a <em>pulse</em>, a small message that needs no reply, whenever the button&#39;s pin changes. Pressing the button sends one pulse and releasing it sends another, and the program toggles the LED on each.</p>
 <p>You can also press the button from another terminal, here for 120 ms:</p>
 <pre><code language="language-bash" class="language-bash">tools/ghost set btn1 click 120
@@ -169,6 +172,7 @@ tools/ghost tty /data/ghostboard/samples/temp-humidity-sht3x
     
       <google-codelab-step label="Fix QNX&#39;s sample" duration="10">
         <p>Each reading from the SHT3x is six bytes: two bytes of temperature and their CRC, then two bytes of humidity and their CRC. The sample&#39;s own comment names the CRC bytes, but its code never checks them. Add the check.</p>
+<p class="image-container"><img alt="Six bytes: temperature, its CRC, humidity, its CRC. One flipped bit turns 6D into 4D, which the CRC byte no longer matches" src="img/2129bf1418e661ab.png"></p>
 <p>Copy the sample&#39;s source file:</p>
 <pre><code language="language-bash" class="language-bash">mkdir -p work
 cp third_party/hcs/temp-humidity-sht3x/c/src/temp-humidity-sht3x.c work/my-sht3x.c
@@ -258,6 +262,7 @@ tools/ghost tty /data/ghostboard/samples/mcp9808
     
       <google-codelab-step label="Freeze a driver" duration="5">
         <p>A driver that crashes is easy to notice. A driver that stops answering is harder: nothing dies and nothing is logged, and every program that needs it just waits. On QNX you can see exactly who is waiting for whom.</p>
+<p class="image-container"><img alt="my-sht3x is REPLY blocked on i2c-ghost, which is REPLY blocked on the stopped ghostd" src="img/fc50e647f9f1ff7.png"></p>
 <p>Start the SHT3x program, healthy this time:</p>
 <pre><code language="language-bash" class="language-bash">tools/ghost start temp-humidity-sht3x
 tools/ghost tty /data/ghostboard/samples/my-sht3x
@@ -321,7 +326,7 @@ tools/ghost down
 <ul>
 <li>Run every sample against every fault and get a graded report: <code>tests/chaos/campaign.py</code>.</li>
 <li>Run all of QNX&#39;s hardware samples against the virtual hardware: <code>tests/conformance/run.py</code>.</li>
-<li>Add a sensor that GhostBoard does not include, from a text file: see <code>docs/adding-a-chip.md</code> in the repository.</li>
+<li>Add a sensor that GhostBoard does not include, from a text file like <code>chips/mcp9808.chip</code>.</li>
 <li>Try the other boards in <code>boards/</code>. Each matches one of QNX&#39;s hardware samples.</li>
 </ul>
 

@@ -6,7 +6,7 @@ window.CODELABS = [
     "authors": "Mohit Rawat",
     "href": "ghostboard-no-hardware/index.html",
     "duration": 57,
-    "updated": "2026-12-11T17:39:33+05:30",
+    "updated": "2026-12-11T18:01:04+05:30",
     "published": "2026-12-10",
     "featured": false,
     "topics": [

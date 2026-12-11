@@ -15,26 +15,29 @@ feedback_link: https://github.com/qnx/codelabs/issues
 ## Overview
 Duration: 3:00
 
-QNX's hardware samples ([Raspberry-Pi-Hardware-Component-Samples](https://github.com/qnx/Raspberry-Pi-Hardware-Component-Samples)) blink LEDs, read sensors and drive displays on a Raspberry Pi. If you do not own a Pi, a breadboard and a handful of parts, you cannot try them.
+By the end of this codelab, QNX's own temperature sample will have printed a temperature that is wrong, you will have fixed it in C, and your version will refuse to print it:
 
-In this codelab you run those same sample programs, unmodified, on QNX 8.0 in QEMU. **GhostBoard** supplies the hardware: three small drivers that answer on the same device paths as the Raspberry Pi's drivers (`/dev/gpio/msg`, `/dev/i2c1`, `/dev/io-spi/spi0/dev0`), virtual parts behind them, and a web page that shows the parts.
+```
+Temp: 24.50°C, Humidity: 45.00%
+SHT3X: CRC mismatch, reading discarded
+```
 
-![A QNX sample talks to /dev/gpio/msg, /dev/i2c1 and /dev/io-spi; GhostBoard's three driver processes answer, with 25 virtual parts behind them](architecture.png)
+You need no Raspberry Pi, no breadboard and no sensor. You run QNX's [Raspberry Pi hardware samples](https://github.com/qnx/Raspberry-Pi-Hardware-Component-Samples), unchanged, on QNX 8.0 in QEMU. **GhostBoard** provides three drivers on the same device paths as the Raspberry Pi's, with virtual parts behind them:
+
+![Each QNX sample opens a /dev path. ghostd answers /dev/gpio/msg, i2c-ghost and spi-ghost answer the I2C and SPI paths and forward to ghostd, which holds the virtual parts](diagram-system.png)
 
 ### What you will do
-- Blink a virtual LED with QNX's `led-blink` sample, and press a virtual button
-- Read a virtual light sensor over I2C, and change what it sees
-- Break the hardware on purpose: unplug a sensor, inject electrical noise
-- Find a real bug in QNX's SHT3x sample, fix it in C, and prove the fix with a test
-- Kill a driver process and watch QNX restart it
-- Freeze a driver and watch every program that needs it wait
+1. Blink an LED and press a button
+2. Read a light sensor and change what it sees
+3. Unplug a sensor and add electrical noise
+4. Fix the temperature sample and prove the fix with a test
+5. Crash a driver, then freeze one and find who is waiting for whom
 
-### What you will learn
-- Why a QNX driver is just a process, and why that makes virtual hardware simple
-- How a program reaches GPIO and I2C through a path in `/dev`, and how a button press reaches it as a pulse
-- How to check a sensor's CRC, and how to test that check without breaking real parts
-- How QNX's System Launch and Monitor (SLM) restarts a driver that dies
-- How to see with `pidin` which process is waiting for which
+### What you will learn about QNX
+- A driver is an ordinary process, reached through a path in `/dev`
+- A button press reaches a program as a pulse
+- System Launch and Monitor (SLM) restarts a driver that dies
+- `pidin` shows which process is blocked on which
 
 ### What you'll need
 - A QNX Everywhere license for SDP 8.0 ([get one](https://www.qnx.com/products/everywhere/))
@@ -120,6 +123,10 @@ tools/ghost start led-button
 tools/ghost tty /data/ghostboard/samples/led-button
 ```
 
+This is what happens when you press it:
+
+![The sample asks ghostd to tell it when GPIO 20 changes, receives a pulse when you press, and sets GPIO 16 high](diagram-pulse.png)
+
 In the browser, hold down the button's **press** key: the LED lights. Let go: it goes out. The program asked QNX to send it a *pulse*, a small message that needs no reply, whenever the button's pin changes. Pressing the button sends one pulse and releasing it sends another, and the program toggles the LED on each.
 
 You can also press the button from another terminal, here for 120 ms:
@@ -170,6 +177,8 @@ The SHT3x sends a CRC with each value, so a program can tell a damaged reading f
 Duration: 10:00
 
 Each reading from the SHT3x is six bytes: two bytes of temperature and their CRC, then two bytes of humidity and their CRC. The sample's own comment names the CRC bytes, but its code never checks them. Add the check.
+
+![Six bytes: temperature, its CRC, humidity, its CRC. One flipped bit turns 6D into 4D, which the CRC byte no longer matches](diagram-crc.png)
 
 Copy the sample's source file:
 
@@ -300,6 +309,8 @@ Duration: 5:00
 
 A driver that crashes is easy to notice. A driver that stops answering is harder: nothing dies and nothing is logged, and every program that needs it just waits. On QNX you can see exactly who is waiting for whom.
 
+![my-sht3x is REPLY blocked on i2c-ghost, which is REPLY blocked on the stopped ghostd](diagram-freeze.png)
+
 Start the SHT3x program, healthy this time:
 
 ```bash
@@ -384,5 +395,5 @@ You ran QNX's own hardware samples with no hardware, broke the hardware on purpo
 
 - Run every sample against every fault and get a graded report: `tests/chaos/campaign.py`.
 - Run all of QNX's hardware samples against the virtual hardware: `tests/conformance/run.py`.
-- Add a sensor that GhostBoard does not include, from a text file: see `docs/adding-a-chip.md` in the repository.
+- Add a sensor that GhostBoard does not include, from a text file like `chips/mcp9808.chip`.
 - Try the other boards in `boards/`. Each matches one of QNX's hardware samples.

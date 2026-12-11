@@ -1,6 +1,6 @@
 id: qnx-cits-secpol-isolation
 title: Porting ETSI Car2X (Vanetza) to QNX OS 8.0 & Isolating Untrusted Packets with Compiled secpol
-summary: Port Europe's reference Car2X stack (riebl/vanetza) to QNX OS 8.0, lock untrusted ASN.1 decoding behind an immutable compiled secpol sandbox, build a zero-allocation 50 Hz resource manager, and prove live crash survival across 30 kernel faults.
+summary: Port Europe's reference Car2X stack (riebl/vanetza) to QNX OS 8.0, lock untrusted ASN.1 decoding behind an immutable compiled secpol sandbox, build a zero-allocation 50 Hz resource manager, and prove live crash survival across 200 kernel faults.
 categories: Automotive, Security
 tags: intermediate
 platforms: QEMU, Raspberry Pi 5
@@ -19,7 +19,7 @@ Over two million production vehicles on European roads already exchange open ETS
 
 That means an automotive safety ECU must decode binary ASN.1 UPER/OER frames sent by strangers over 5.9 GHz radio. Real vulnerabilities disclosed in 2026 (`CVE-2026-43988` and `CVE-2026-44905` in Vanetza ≤26.02; `CVE-2026-45615` in `asn1c`) show that a single malformed V2X packet can terminate or corrupt a decoder. In a conventional single-process stack, that one crash kills the entire driver safety warning loop.
 
-In this hands-on codelab you will port `riebl/vanetza` v26.09 natively to **QNX OS 8.0**, split untrusted wireless decoding from deterministic safety evaluation across **four microkernel-isolated QNX processes** behind an immutable compiled security policy (`secpol`), and prove side-by-side that QNX-CITS survives 30 consecutive kernel faults with zero missed 50 Hz deadlines while an identical single-process baseline dies on the first crash.
+In this hands-on codelab you will port `riebl/vanetza` v26.09 natively to **QNX OS 8.0**, split untrusted wireless decoding from deterministic safety evaluation across **four microkernel-isolated QNX processes** behind an immutable compiled security policy (`secpol`), and prove side-by-side that QNX-CITS survives 200 consecutive kernel faults with 100% safety-core uptime while an identical single-process baseline dies on the first crash.
 
 ![QNX-CITS Live A/B SIGSEGV Survival on QNX OS 8.0](hero-eebl-crash.png)
 
@@ -158,7 +158,7 @@ Duration: 6:00
 
 `cits-parser` never shares memory or pointers with `cits-advisor`. Every decoded CAM/DENM crosses `/dev/cits/ingest` as a fixed 96-byte `CitsEventEnvelope` (`include/cits/ipc_contract.hpp`) protected by magic bytes, monotonic epoch, sequence number, and CRC-32C.
 
-Run the host safety verification suite (23 Catch2 test cases, 100,000 bit-flip fuzz cases, 5,000 adversarial Vanetza decoder frames, and the linker `--wrap` zero-heap-allocation tripwire):
+Run the host safety verification suite (31 Catch2 test cases incl. 8 mixed-signal adversarial attack defenses, 100,000 bit-flip fuzz cases, 5,000 adversarial Vanetza decoder frames, and the linker `--wrap` zero-heap-allocation tripwire):
 
 ```bash
 cmake -S . -B build-host-noasan -G Ninja -DCITS_ENABLE_SANITIZERS=OFF -DCMAKE_BUILD_TYPE=Release
@@ -221,7 +221,7 @@ Classic QNX 8.0 channel pitfall: create the advisor's dispatch channel with _NTO
 ## Step 6: Boot QNX OS 8.0 & Run Live Fault Proofs
 Duration: 7:00
 
-Cross-compile QNX-CITS, build the immutable-`secpol` QEMU image, boot QNX OS 8.0, and run both the L3/L4/L5 verification suite and the 30-fault statistical campaign:
+Cross-compile QNX-CITS, build the immutable-`secpol` QEMU image, boot QNX OS 8.0, and run both the L3/L4/L5 verification suite and the 200-fault statistical campaign:
 
 ```bash
 source ~/qnx800/qnxsdp-env.sh
@@ -232,12 +232,13 @@ cmake --build build-qnx -j"$(nproc)"
 ./host/scripts/qnx_vm.sh up
 ./host/scripts/qnx_vm.sh verify
 python3 host/scripts/fault_campaign.py
+python3 host/scripts/verify_claims.py
 
 # Launch the live 60 Hz 3D Pro Workbench (open http://127.0.0.1:8080)
 ./build-host-noasan/cits_workbench --port 8080 --repo .
 ```
 
-Expected verified QNX OS 8.0 output (`docs/evidence/live-qnx-verification.txt` & `docs/evidence/fault-campaign-qnx8.txt`):
+Expected verified QNX OS 8.0 output (`docs/evidence/live-qnx-verification.txt`, `docs/evidence/secpol-control-arm.txt` & `docs/evidence/fault-campaign-qnx8.txt`):
 
 ```text
 policy id:d0c05808 (immutable)
@@ -247,11 +248,13 @@ chmod: chmod '/dev/cits/ingest' to 200000: Read-only file system
 MONO: DEAD_SIGSEGV_CONFIRMED (HTTP :9101 refused + absent from QNX pidin)
 ALL_LIVE_QNX_VERIFY_ASSERTIONS_PASSED
 
-TOTAL_FAULTS_INJECTED = 30 (20 SIGSEGV + 5 Hang SIGKILL + 5 Storm Lockout)
-ADVISOR_UPTIME        = 100% (advisor_gen=1->1, gen_changes=0, ticks=560->14231)
+TOTAL_FAULTS_INJECTED = 200 (30 Isolated SIGSEGV + 10 Hang SIGKILL + 160 Storm-Cycle SIGSEGV across 32 Lockouts)
+ADVISOR_UPTIME        = 100% (advisor_gen=1->1, gen_changes=0, ticks=496->37493)
 FALSE_CLEAR_ADVISORY  = 0 (fail-conservative hold invariant)
-SIGSEGV_FAST_RECOVERY = min 10.93 ms | median 16.44 ms | p95 25.10 ms | max 29.54 ms
-QNX_50HZ_METRICS      = missed_deadlines=0 (delta=0) | max_tick_jitter_ms=4.93
+SIGSEGV_FAST_RECOVERY = min 10.73 ms | median 15.16 ms | p95 26.75 ms | p99 32.90 ms | max 34.09 ms
+HANG_SIGKILL_RECOVERY = min 55.48 ms | median 99.40 ms | max 133.27 ms
+STORM_AUTO_HEAL       = 32/32 cycles | median 7.91 s | max 8.24 s
+QNX_50HZ_METRICS      = missed_deadlines=2 (delta=2) | max_tick_jitter_ms=11.15
 CAMPAIGN_PASS
 ```
 

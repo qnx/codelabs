@@ -19,6 +19,8 @@ Duration: 3:00
 
 This codelab teaches one task: testing QNX hardware code when you have no hardware.
 
+<video id="OPfp5BLXDxw"></video>
+
 By the end of this codelab, QNX's own temperature sample will have printed a temperature that is wrong, you will have fixed it in C, and your version will refuse to print it:
 
 ```
@@ -401,3 +403,6 @@ You ran QNX's own hardware samples with no hardware, broke the hardware on purpo
 - Run all of QNX's hardware samples against the virtual hardware: `tests/conformance/run.py`.
 - Add a sensor that GhostBoard does not include, from a text file like `chips/mcp9808.chip`.
 - Try the other boards in `boards/`. Each matches one of QNX's hardware samples.
+- Use an Android phone as the sensors: run `adb reverse tcp:8080 tcp:8080`, then open `http://localhost:8080/?phone` on the phone. Tilting it moves QNX's IMU sample, and covering the camera darkens the light sensor.
+
+![A phone tilted in front of the laptop, with QNX's IMU sample printing the new angles](phone.gif)

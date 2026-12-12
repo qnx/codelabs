@@ -146,7 +146,7 @@ Q 'sh ~/work/build-chain.sh all'
 
 Open `ports/aports/extra/python3-lxml/APKBUILD` while it builds. Two lines are QNX-specific:
 - `CPPFLAGS="… -D_QNX_SOURCE -fPIC"`. Python on QNX reports an empty `CCSHARED`, so C extensions get compiled without `-fPIC` and fail to link ([#977](https://github.com/qnx-ports/aports/issues/977); fixed for good in [#981](https://github.com/qnx-ports/aports/pull/981)).
-- `TESTOPTS="'!test_schematron'"`. The deprecated non-ISO Schematron API segfaults on an empty schema with libxml2 2.15.3. The supported `isoschematron` module is still tested.
+- `TESTOPTS="'!test_schematron'"`. The deprecated non-ISO Schematron API segfaults on an empty schema with libxml2 2.15.3. The cause is a libxml2 bug that glibc hides ([libxml2#1247](https://gitlab.gnome.org/GNOME/libxml2/-/work_items/1247)). The supported `isoschematron` module is still tested.
 
 The aiohttp chain is built from @angterence's open PRs, pinned to their commits, with two small documented fixes (see the README).
 

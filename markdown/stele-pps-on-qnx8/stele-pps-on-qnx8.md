@@ -23,7 +23,7 @@ PPS (Persistent Publish/Subscribe) kept system state as small text objects under
 
 - Why a PPS app fails on a stock QNX 8.0 image, and what `steled` changes.
 - How to build Stele and run its host tests, with and without QNX.
-- How to start `steled` as a non-root user and run an unchanged 7.1 style app against it.
+- How to start `steled` as a non-root user and run the 7.1 style demo apps from this project against it.
 - How the state survives a `SIGKILL` of the server.
 - How to publish the state to MQTT with `stele-bridge`, and accept one inbound write.
 - How to mirror the state one way into QPP, the QNX POSIX publish/subscribe service.
@@ -31,7 +31,7 @@ PPS (Persistent Publish/Subscribe) kept system state as small text objects under
 
 ### What you'll build
 
-A QNX 8.0 x86_64 QEMU guest that runs three unchanged HVAC programs (`hvac-sim`, `hvac-panel`, `hvac-ctl`) against `steled`, with the state:
+A QNX 8.0 x86_64 QEMU guest that runs three HVAC demo programs (`hvac-sim`, `hvac-panel`, `hvac-ctl`) against `steled`, with the state:
 
 - kept across a `kill -9` of the server,
 - published to an MQTT broker, with one write coming back in,
@@ -47,7 +47,7 @@ The HOST steps also give you a simulator, a recording and replay tool, a web Ins
 - A reading knowledge of C and a Linux shell.
 - About 80 minutes in total. The HOST-only steps take about 35 minutes and need no QNX software.
 
-The goal of this codelab: **run an unchanged 7.1 style HVAC app on QNX 8.0, then bridge its state to MQTT and QPP.**
+The goal of this codelab: **run a 7.1 style HVAC demo app on QNX 8.0, then bridge its state to MQTT and QPP.**
 
 ### How the steps are labelled
 
@@ -136,10 +136,10 @@ Duration: 8:00
 make host sim test
 ```
 
-The last line of the recorded run ([host-make-test-2026-12-12.log](https://github.com/CodewithJha/stele/blob/master/docs/evidence/codelab/host-make-test-2026-12-12.log); the count changes as tests are added):
+The last line of the recorded run ([host-make-test.log](https://github.com/CodewithJha/stele/blob/master/docs/evidence/recheck/host-make-test.log); the count changes as tests are added):
 
 ```text
-TOTAL tests run 290  passed 287  failed 0  skipped 3
+TOTAL tests run 291  passed 288  failed 0  skipped 3
 ```
 
 The 3 skipped tests are T-PER-017 and T-PER-018 (target only) and T-BRG-032 (needs a real Mosquitto broker).
@@ -237,7 +237,7 @@ create obj /pps/demo/hvac/zone2
 write /pps/demo/hvac/zone2 temp_c:n:20.8
 ```
 
-## Run the app unchanged (TARGET)
+## Run the demo app (TARGET)
 Duration: 5:00
 
 In the guest, start the simulated sensor and the panel, then set a new setpoint with `hvac-ctl`. The panel subscribes with `?wait,delta` and prints a block for each change.
@@ -659,7 +659,7 @@ Duration: 2:00
 
 What ran, and what did not:
 
-- Stage 1, run unchanged: the three HVAC apps worked against `steled` on a QNX 8.0 QEMU guest.
+- Stage 1, run the demo apps: the three HVAC demo apps written for this project worked against `steled` on a QNX 8.0 QEMU guest.
 - Stage 2, bridge: ran on the guest against a test broker written for this project, in both directions. It was not run against Mosquitto in this codelab.
 - Stage 3, QPP: the one-way mirror ran on the guest against a real QPP 1.1.0 (step `Mirror into QPP (TARGET)`). QPP code was not ported; no app was rewritten for QPP.
 - These runs used software emulation. They say nothing about speed.

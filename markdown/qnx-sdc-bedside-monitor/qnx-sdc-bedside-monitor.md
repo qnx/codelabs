@@ -157,7 +157,7 @@ The aiohttp chain is built from @angterence's open PRs, pinned to their commits,
 ## Install the SDC runtime
 Duration: 5:00
 
-`sdc11073` uses `ifaddr` to find network adapters. On QNX, `ifaddr` found adapters but **no IP addresses**. QNX's network stack, io-sock, comes from FreeBSD, so `struct sockaddr` starts with a length byte. Apply our 3-line patch (sent upstream as [ifaddr/ifaddr#116](https://github.com/ifaddr/ifaddr/pull/116)):
+`sdc11073` uses `ifaddr` to find network adapters. On QNX, `ifaddr` found adapters but **no IP addresses**. QNX's network stack, io-sock, comes from FreeBSD, so `struct sockaddr` starts with a length byte. Apply our 3-line patch (merged upstream as [ifaddr/ifaddr#116](https://github.com/ifaddr/ifaddr/pull/116), but not in an ifaddr release yet):
 
 ```bash
 scp -o UserKnownHostsFile=~/.ssh/qnxsdc_known_hosts -i ~/.ssh/qnxsdc_ed25519 \

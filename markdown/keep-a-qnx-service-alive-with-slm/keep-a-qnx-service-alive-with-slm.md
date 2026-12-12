@@ -136,7 +136,7 @@ Save this as `slm.xml`.
 
 The dependency tells SLM to start `heartbeatd` first, even though `reporterd` appears first in the file. The pathname wait holds `reporterd` until the marker appears. The stateless dependency lets `reporterd` keep running during repair. It holds no connection to the old heartbeat process.
 
-The repair rule tells SLM to wait before it restarts `heartbeatd` after an abnormal exit. This wait is called backoff. If a restart attempt fails, SLM adds the same delay to the next wait. After a successful start, SLM resets the delay. SLM can stop retrying if the service fails too often. This lab checks that the service comes back; it does not measure the delay. [QNX SLM reference](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.utilities/topic/s/slm.html)
+The repair rule tells SLM to wait before it restarts `heartbeatd` after an abnormal exit. This wait is called backoff. If a restart attempt fails, SLM adds the same delay to the next wait. After a successful start, SLM resets the delay. SLM can stop retrying if the service fails too often. This lab checks that the service comes back. It does not measure the delay. [QNX SLM reference](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.utilities/topic/s/slm.html)
 
 <aside class="positive">
 Clear the ready marker before you start a new SLM instance. Use the PID and start records to check recovery.

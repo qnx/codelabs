@@ -926,10 +926,6 @@ sh /data/test-hearing.sh                               # rules and SLM recovery 
 
 Read [docs/engineering-log.md](https://github.com/usv240/openmha-qnx/blob/main/docs/engineering-log.md) for the measurements behind each choice.
 
-<aside class="negative">
-openmha-qnx is a software port and a demonstration. It is not a medical device, and it has not been fitted or validated for anyone's hearing.
-</aside>
-
 To stop QEMU, press `Ctrl+C` in the terminal where `run-qemu.sh` runs (on Windows, `Stop-Process -Id <pid>` with the pid `run-qemu.ps1` printed).
 
 ---

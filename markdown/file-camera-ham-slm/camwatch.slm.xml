@@ -1,0 +1,9 @@
+<!-- SLM starts camwatch on camera unit 2 and starts it again whenever it dies.
+     HAM does the killing (camwatch asks it to), SLM does the restarting. -->
+<SLM:system>
+  <SLM:component name="camwatch">
+    <SLM:command>/data/codelab/camwatch</SLM:command>
+    <SLM:args>2 1000 /data/codelab/camwatch.log</SLM:args>
+    <SLM:repair>restart</SLM:repair>
+  </SLM:component>
+</SLM:system>

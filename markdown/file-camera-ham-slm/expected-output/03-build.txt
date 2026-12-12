@@ -1,0 +1,8 @@
+$ ./get_camapi.sh work/sysroot
+(camapi headers and library fetched)
+$ qcc -Vgcc_ntox86_64 -O2 -Wall -Wextra -Iwork/sysroot/usr/include -o work/camwatch camwatch.c -Lwork/sysroot/usr/lib -lcamapi -Bstatic -lham -Bdynamic
+(no warnings)
+$ ntox86_64-readelf -d work/camwatch | grep NEEDED
+ 0x0000000000000001 (NEEDED)             Shared library: [libcamapi.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]

@@ -1,0 +1,12 @@
+$ ./qsti-vm.sh root < guest/9-quiet-camera.sh
+reader is pid 10948646; sensor service SIGSTOP at 20:59:25
+sensor service SIGCONT at 20:59:28
+     pid Arguments
+10948646 camwatch 2 1000 /data/codelab/camwatch.log 
+20:59:27.098 camwatch[10948646] no frame within 1000 ms
+20:59:28.099 camwatch[10948646] no frame within 1000 ms
+20:59:28.168 camwatch[10948646] frame 90 640x360 ts=580632441 us px0 B,G,R,A = 45,51,55,255
+20:59:28.195 camwatch[10948646] frame 105 640x360 ts=581899107 us px0 B,G,R,A = 57,50,45,255
+20:59:28.217 camwatch[10948646] frame 120 640x360 ts=582899107 us px0 B,G,R,A = 57,48,59,255
+20:59:28.496 camwatch[10948646] frame 135 640x360 ts=583899107 us px0 B,G,R,A = 46,56,40,255
+20:59:29.431 camwatch[10948646] frame 150 640x360 ts=584834780 us px0 B,G,R,A = 57,42,58,255

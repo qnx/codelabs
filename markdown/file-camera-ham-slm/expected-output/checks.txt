@@ -1,0 +1,32 @@
+PASS  step  1  guest is QNX 8.0.0 x86_64
+PASS  step  1  login is qnxuser (uid 1000) in the sensor group 521
+PASS  step  1  the image has camera units under /dev/sensor
+PASS  step  1  HAM is not running yet
+PASS  step  2  clip is raw video tagged 'raw ', 640x360
+PASS  step  2  host read the first pixel of frame 0  [19,48,42,255]
+PASS  step  3  qcc built camwatch with -Wall -Wextra and no warnings
+PASS  step  3  only libcamapi, libc, libgcc_s are needed (libham static)  [libcamapi.so.1 libc.so.6 libgcc_s.so.1]
+PASS  step  4  clip installed in /data/share/sensor, owned by the sensor user
+PASS  step  4  camwatch, ham and both configs are in /data/codelab
+PASS  step  5  one sensor service runs with the codelab config
+PASS  step  5  camera2 is readable by the sensor group
+PASS  step  6  reader says HAM is absent and carries on
+PASS  step  6  frame 0's first pixel on the guest equals the host's  [19,48,42,255]
+PASS  step  6  camera timestamps step 1,000,000 us per 15 frames (15 fps)  [2 intervals]
+PASS  step  7  HAM is up
+PASS  step  7  HAM started without the priority ability: no thread above 63  [prios 10,10,63,63]
+PASS  step  7  SLM runs camwatch and it registered with HAM
+PASS  step  7  the SLM-started reader gets frames from unit 2
+PASS  step  8  SLM saw the stopped reader die of SIGKILL (HAM's action)  [20:59:19.058]
+PASS  step  8  a new reader (different pid) is reading the same camera
+PASS  step  8  new reader's first frame within 500 ms of the kill  [104 ms]
+PASS  step  9  the reader reported the quiet camera once a second  [2 lines]
+PASS  step  9  the same reader is still running (HAM did not kill a healthy reader)
+PASS  step  9  frames resume in the same reader after SIGCONT
+PASS  step 10  after a SIGKILL from priority 10 the next reader gets frames  [5]
+PASS  step 10  after a SIGKILL from priority 63 the next reader gets frames  [5]
+PASS  step 10  after a SIGKILL from priority 253 the next reader gets none  [0]
+PASS  step 10  the camera service logs why
+PASS  step 11  no camwatch left running and the VM is stopped
+
+30 of 30 checks passed (expected-output)

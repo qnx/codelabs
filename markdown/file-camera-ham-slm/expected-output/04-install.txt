@@ -1,0 +1,14 @@
+$ ./qsti-vm.sh put work/camwatch work/bed.mov $QNX_TARGET/x86_64/usr/sbin/ham sensor_codelab.conf camwatch.slm.xml
+(copied to ~qnxuser)
+$ ./qsti-vm.sh root < guest/4-install.sh
+/data/codelab:
+total 388
+-rwxr-xr-x  1 qnxuser qnxuser  83000 2026-12-11 20:59 camwatch
+-rw-r--r--  1 qnxuser qnxuser    388 2026-12-11 20:59 camwatch.slm.xml
+-rwxr-xr-x  1 qnxuser qnxuser 116056 2026-12-11 20:59 ham
+-rw-r--r--  1 qnxuser qnxuser    503 2026-12-11 20:59 sensor_codelab.conf
+
+/data/share/sensor:
+total 448204
+-rw-r--r--  1 521 sensor 137319733 2026-12-11 20:59 codelab-bed.mov
+-rw-r--r--  1 521 sensor  92161088 2026-09-02 20:52 simulator_camera.mov

@@ -1,0 +1,6 @@
+$ ./qsti-vm.sh ssh '/data/codelab/camwatch 2 & sleep 3; kill $!'
+20:59:07.582 camwatch[10702879] ham_attach_self: No such file or directory (is ham running?)
+20:59:07.652 camwatch[10702879] camera unit 2 open, waiting for frame pulses
+20:59:07.659 camwatch[10702879] frame 0 640x360 ts=563061744 us px0 B,G,R,A = 19,48,42,255
+20:59:08.659 camwatch[10702879] frame 15 640x360 ts=564061744 us px0 B,G,R,A = 50,40,59,255
+20:59:09.658 camwatch[10702879] frame 30 640x360 ts=565061744 us px0 B,G,R,A = 48,39,62,255

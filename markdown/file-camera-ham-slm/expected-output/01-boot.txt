@@ -1,0 +1,10 @@
+$ ./qsti-vm.sh boot
+booted (qemu pid 1310635), ssh on port 2262
+$ ./qsti-vm.sh key
+(key installed for qnxuser)
+$ ./qsti-vm.sh ssh 'uname -a; id; waitfor /dev/sensor/camera2 60; ls /dev/sensor; ls /proc/ham'
+QNX qnxqemu 8.0.0 2026/06/05-16:26:03EDT x86pc x86_64
+uid=1000(qnxuser) gid=1000(qnxuser) groups=1000(qnxuser),27(sudo),2001(abuild),36(screen),521(sensor)
+camera1
+camera2
+ls: /proc/ham: No such file or directory

@@ -1,0 +1,5 @@
+$ ./qsti-vm.sh root < guest/10-kill-priority.sh
+SIGKILL sent at priority 10: the next reader printed 5 frame lines in 4 s
+SIGKILL sent at priority 63: the next reader printed 5 frame lines in 4 s
+SIGKILL sent at priority 253: the next reader printed 0 frame lines in 4 s
+Dec 11 20:59:59.269 sensor_service.11505692 errors_warnings 0 unit 0x2:virtual int32_t IspFile::startPreview(ispc_preview_mode_t, ispc_preview_params_t*, ispc_buffer_list_t*)(387): Failed to define video decode buffers: err = 5

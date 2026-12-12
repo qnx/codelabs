@@ -1,0 +1,5 @@
+$ ./qsti-vm.sh root < guest/11-stop.sh
+     pid Arguments
+     pid Arguments
+$ ./qsti-vm.sh stop
+(VM stopped)

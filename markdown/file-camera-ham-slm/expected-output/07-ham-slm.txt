@@ -1,0 +1,15 @@
+$ ./qsti-vm.sh root < guest/7-ham-slm.sh
+/proc/ham is up
+     pid tid name               prio
+10780707   1 ham                 10r
+10780707   2 ham                 10r
+10780707   3 ham                 63r
+10780707   4 ham                 63r
+     pid Arguments
+10817574 camwatch 2 1000 /data/codelab/camwatch.log 
+HAM entities: camwatch-hb
+20:59:10.755 camwatch[10817574] ham: camwatch-hb, beat every 1000 ms, SIGKILL after 2 missed
+20:59:10.828 camwatch[10817574] camera unit 2 open, waiting for frame pulses
+20:59:10.832 camwatch[10817574] frame 0 640x360 ts=566236291 us px0 B,G,R,A = 19,48,42,255
+20:59:11.833 camwatch[10817574] frame 15 640x360 ts=567236291 us px0 B,G,R,A = 50,40,59,255
+20:59:12.833 camwatch[10817574] frame 30 640x360 ts=568236291 us px0 B,G,R,A = 48,39,62,255

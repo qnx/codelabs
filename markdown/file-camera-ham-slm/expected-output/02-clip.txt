@@ -1,0 +1,7 @@
+$ curl -fsSL -o work/bed-source.mp4 "$GMDCSA24/Subject%203/ADL/03.mp4"
+(clip checksum OK)
+$ ./make_mov.sh work/bed-source.mp4 work/bed.mov
+stream|codec_name=rawvideo|codec_tag_string=raw |width=640|height=360|pix_fmt=argb|nb_frames=149
+$ ffmpeg -v error -i work/bed.mov -frames:v 1 -c:v copy -f rawvideo -y work/frame0.raw
+$ od -An -tu1 -N4 work/frame0.raw
+  19  48  42 255

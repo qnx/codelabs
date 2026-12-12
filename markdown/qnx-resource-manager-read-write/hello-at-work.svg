@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="250" viewBox="0 0 780 250" font-family="Roboto, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#3c4043"/>
+    </marker>
+  </defs>
+  <rect width="780" height="250" fill="#ffffff"/>
+
+  <!-- terminal 2 -->
+  <text x="10" y="22" font-size="12" font-weight="bold" fill="#5f6368">Terminal 2</text>
+  <rect x="10" y="40" width="200" height="70" rx="10" fill="#f8f9fa" stroke="#9aa0a6" stroke-width="1.5"/>
+  <text x="110" y="81" font-size="16" font-weight="bold" text-anchor="middle" fill="#202124" font-family="monospace">echo</text>
+  <rect x="10" y="150" width="200" height="70" rx="10" fill="#f8f9fa" stroke="#9aa0a6" stroke-width="1.5"/>
+  <text x="110" y="191" font-size="16" font-weight="bold" text-anchor="middle" fill="#202124" font-family="monospace">cat</text>
+
+  <!-- echo -->
+  <line x1="212" y1="62" x2="516" y2="62" stroke="#3c4043" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="364" y="54" font-size="13" text-anchor="middle" fill="#202124">write the text</text>
+  <line x1="516" y1="90" x2="212" y2="90" stroke="#188038" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="364" y="108" font-size="13" text-anchor="middle" fill="#188038">bytes taken</text>
+
+  <!-- cat -->
+  <line x1="212" y1="172" x2="516" y2="172" stroke="#3c4043" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="364" y="164" font-size="13" text-anchor="middle" fill="#202124">read</text>
+  <line x1="516" y1="200" x2="212" y2="200" stroke="#188038" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="364" y="218" font-size="13" text-anchor="middle" fill="#188038">the text</text>
+
+  <!-- the resource manager -->
+  <text x="520" y="22" font-size="12" font-weight="bold" fill="#5f6368">Terminal 1</text>
+  <rect x="520" y="32" width="252" height="196" rx="10" fill="#e6f4ea" stroke="#188038" stroke-width="1.5"/>
+  <text x="536" y="58" font-size="16" font-weight="bold" fill="#202124" font-family="monospace">hello</text>
+  <text x="756" y="58" font-size="13" text-anchor="end" fill="#188038" font-family="monospace">/dev/hello</text>
+
+  <rect x="536" y="76" width="220" height="62" rx="8" fill="#ffffff" stroke="#188038" stroke-width="1.5"/>
+  <text x="646" y="103" font-size="14" font-weight="bold" text-anchor="middle" fill="#202124">channel</text>
+  <text x="646" y="124" font-size="12" text-anchor="middle" fill="#3c4043">RECEIVE-blocked</text>
+
+  <rect x="536" y="150" width="220" height="62" rx="8" fill="#ffffff" stroke="#188038" stroke-width="1.5"/>
+  <text x="646" y="186" font-size="14" font-weight="bold" text-anchor="middle" fill="#202124">the text</text>
+</svg>

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="290" viewBox="0 0 720 290" font-family="Roboto, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#3c4043"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#188038"/>
+    </marker>
+  </defs>
+  <rect width="720" height="290" fill="#ffffff"/>
+
+  <!-- lifelines -->
+  <rect x="80" y="12" width="140" height="40" rx="8" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.5"/>
+  <text x="150" y="38" font-size="15" font-weight="bold" text-anchor="middle" fill="#202124">cat</text>
+  <rect x="440" y="12" width="140" height="40" rx="8" fill="#e6f4ea" stroke="#188038" stroke-width="1.5"/>
+  <text x="510" y="38" font-size="15" font-weight="bold" text-anchor="middle" fill="#202124">hello</text>
+  <line x1="150" y1="52" x2="150" y2="280" stroke="#9aa0a6" stroke-width="1.5" stroke-dasharray="4,4"/>
+  <line x1="510" y1="52" x2="510" y2="280" stroke="#9aa0a6" stroke-width="1.5" stroke-dasharray="4,4"/>
+
+  <!-- activation bars: cat runs all along, hello runs hello_read() twice -->
+  <rect x="144" y="88" width="12" height="150" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.2"/>
+  <rect x="504" y="88" width="12" height="40" fill="#e6f4ea" stroke="#188038" stroke-width="1.2"/>
+  <rect x="504" y="188" width="12" height="40" fill="#e6f4ea" stroke="#188038" stroke-width="1.2"/>
+
+  <!-- first read -->
+  <line x1="157" y1="88" x2="503" y2="88" stroke="#3c4043" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="330" y="80" font-size="13" text-anchor="middle" fill="#202124">_IO_READ message</text>
+  <text x="136" y="112" font-size="13" text-anchor="end" fill="#1a73e8">read() waits</text>
+  <text x="524" y="100" font-size="13" fill="#188038" font-family="monospace">hello_read()</text>
+  <text x="524" y="118" font-size="13" fill="#3c4043">offset 0, 34 bytes left</text>
+  <line x1="503" y1="128" x2="157" y2="128" stroke="#188038" stroke-width="1.6" stroke-dasharray="6,4" marker-end="url(#arrow-green)"/>
+  <text x="330" y="120" font-size="13" text-anchor="middle" fill="#188038">reply: 34 bytes of text</text>
+  <text x="140" y="150" font-size="13" text-anchor="end" fill="#3c4043">prints them</text>
+
+  <!-- second read -->
+  <line x1="157" y1="188" x2="503" y2="188" stroke="#3c4043" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="330" y="180" font-size="13" text-anchor="middle" fill="#202124">_IO_READ message</text>
+  <text x="136" y="212" font-size="13" text-anchor="end" fill="#1a73e8">read() waits</text>
+  <text x="524" y="200" font-size="13" fill="#188038" font-family="monospace">hello_read()</text>
+  <text x="524" y="218" font-size="13" fill="#3c4043">offset 34, nothing left</text>
+  <line x1="503" y1="228" x2="157" y2="228" stroke="#188038" stroke-width="1.6" stroke-dasharray="6,4" marker-end="url(#arrow-green)"/>
+  <text x="330" y="220" font-size="13" text-anchor="middle" fill="#188038">reply: 0 bytes</text>
+  <text x="140" y="250" font-size="13" text-anchor="end" fill="#3c4043">0 bytes means end</text>
+  <text x="140" y="268" font-size="13" text-anchor="end" fill="#3c4043">of file, so cat stops</text>
+</svg>

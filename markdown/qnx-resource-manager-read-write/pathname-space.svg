@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="330" viewBox="0 0 780 330" font-family="Roboto, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#3c4043"/>
+    </marker>
+  </defs>
+  <rect width="780" height="330" fill="#ffffff"/>
+
+  <!-- User space -->
+  <rect x="10" y="10" width="760" height="130" rx="10" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.5"/>
+  <text x="26" y="32" font-size="12" font-weight="bold" fill="#5f6368">User space</text>
+
+  <rect x="30" y="44" width="220" height="80" rx="10" fill="#e6f4ea" stroke="#188038" stroke-width="1.5"/>
+  <text x="140" y="76" font-size="14" font-weight="bold" text-anchor="middle" font-family="monospace" fill="#202124">devb-sdmmc-bcm2711</text>
+  <text x="140" y="100" font-size="13" text-anchor="middle" fill="#3c4043">the microSD card</text>
+
+  <rect x="280" y="44" width="220" height="80" rx="10" fill="#e6f4ea" stroke="#188038" stroke-width="1.5"/>
+  <text x="390" y="76" font-size="14" font-weight="bold" text-anchor="middle" font-family="monospace" fill="#202124">rpi_thermal</text>
+  <text x="390" y="100" font-size="13" text-anchor="middle" fill="#3c4043">the chip temperature</text>
+
+  <rect x="530" y="44" width="220" height="80" rx="10" fill="#e6f4ea" stroke="#188038" stroke-width="2.5"/>
+  <text x="640" y="76" font-size="14" font-weight="bold" text-anchor="middle" font-family="monospace" fill="#188038">hello</text>
+  <text x="640" y="100" font-size="13" text-anchor="middle" fill="#3c4043">your resource manager</text>
+
+  <!-- registers -->
+  <line x1="140" y1="124" x2="140" y2="186" stroke="#3c4043" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="150" y="162" font-size="13" fill="#3c4043">registers</text>
+  <line x1="390" y1="124" x2="390" y2="186" stroke="#3c4043" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="400" y="162" font-size="13" fill="#3c4043">registers</text>
+  <line x1="640" y1="124" x2="640" y2="186" stroke="#3c4043" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="650" y="162" font-size="13" fill="#3c4043">registers</text>
+
+  <!-- procnto -->
+  <rect x="10" y="190" width="760" height="130" rx="10" fill="#eceff1" stroke="#bdc1c6" stroke-width="1.5"/>
+  <text x="26" y="212" font-size="12" font-weight="bold" fill="#5f6368">Microkernel and process manager</text>
+  <text x="26" y="236" font-size="14" font-weight="bold" font-family="monospace" fill="#202124">procnto</text>
+
+  <rect x="230" y="204" width="320" height="104" rx="8" fill="#ffffff" stroke="#bdc1c6" stroke-width="1.5"/>
+  <text x="246" y="226" font-size="13" font-weight="bold" fill="#5f6368">Pathname space</text>
+  <text x="246" y="248" font-size="12" font-weight="bold" fill="#5f6368">Pathname</text>
+  <text x="400" y="248" font-size="12" font-weight="bold" fill="#5f6368">Registered by</text>
+  <line x1="246" y1="255" x2="534" y2="255" stroke="#dadce0" stroke-width="1"/>
+  <text x="246" y="272" font-size="13" font-family="monospace" fill="#202124">/data</text>
+  <text x="400" y="272" font-size="13" font-family="monospace" fill="#202124">devb-sdmmc-bcm2711</text>
+  <text x="246" y="288" font-size="13" font-family="monospace" fill="#202124">/dev/thermal</text>
+  <text x="400" y="288" font-size="13" font-family="monospace" fill="#202124">rpi_thermal</text>
+  <text x="246" y="304" font-size="13" font-family="monospace" font-weight="bold" fill="#188038">/dev/hello</text>
+  <text x="400" y="304" font-size="13" font-family="monospace" font-weight="bold" fill="#188038">hello</text>
+</svg>

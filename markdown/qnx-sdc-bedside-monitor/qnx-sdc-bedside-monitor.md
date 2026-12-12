@@ -52,6 +52,7 @@ Then you `kill -9` the gateway and watch the alarm keep going.
 - QNX message passing (`name_attach`, `MsgSend`, `MsgReply`), timer pulses, SCHED_FIFO and slog2
 - How splitting real-time and network code into separate processes gives fault isolation
 - How QNX's System Launch and Monitor (SLM) starts processes in order and restarts the one that fails
+- How a QNX resource manager turns a process's state into a file you can `cat`
 
 Each step ends with a **✅ Checkpoint** showing what you should see. Every checkpoint output is taken from this project's `evidence/` logs.
 
@@ -214,19 +215,21 @@ Now read `demo/bedside/rtcore.cpp`; it's short. The parts to notice:
 - `name_attach("qnxsdc-vitals")`: the core publishes a named channel. The gateway finds it with `name_open` and asks for data with `MsgSend`. The core answers with `MsgReply`, which **never waits** for the client.
 - `pthread_setschedparam(…SCHED_FIFO, 30…)`: a priority above every normal process (they run at 10). No root needed.
 - `slog2`: the alarm also goes to QNX's system log. `Q 'slog2info | grep qnxsdc_rtcore | tail -3'` shows lines like `qnxsdc_rtcore.<pid>  rtcore  0  ALARM ON  tachycardia: HR 134 > 120 for 2 s`. The buffer set name's `-` is displayed as `_`.
+- `start_bedside_resmgr()`: a **resource manager**. `resmgr_attach` puts two read-only files (mode `0444`) into the pathname space, `/dev/bedside/vitals` and `/dev/bedside/alarm`, served by their own priority-10 thread. In QNX, a file is just a server that answers `open` and `read` messages. The RT loop publishes to the files with one lock-free `std::atomic` store, so a slow reader can never make it wait. Try `Q 'cat /dev/bedside/vitals /dev/bedside/alarm'`.
 
 Then read `demo/bedside/qnxsdc.slm.xml`. Each `<SLM:component>` is one process:
 - The core waits for `<SLM:waitfor wait="pathname">/dev/name/local/qnxsdc-vitals</SLM:waitfor>`, the name it attaches. So the gateway, which has `<SLM:depend>rtcore</SLM:depend>`, only starts once the channel exists.
 - The gateway has `<SLM:repair>restart</SLM:repair>`: when it dies, SLM starts a new one.
+- The core has `<SLM:ability>pathspace,nonroot,allow</SLM:ability>`. Attaching a pathname such as `/dev/bedside/alarm` needs the `pathspace` ability, and a non-root process doesn't have it. rtcore gives it up again with `procmgr_ability()` as soon as it has attached.
 - The core has `<SLM:repair>none</SLM:repair>` on purpose: if the alarm process ever died, that should be visible, not hidden by a quiet restart.
 
 `Q 'sh ~/work/demo/bedside/run-qnx.sh status'` lists both components as `ACTIVE` with their pids.
 
-> **QNX note: SLM and sudo.** `run-qnx.sh` runs its own `slm` (`-n /dev/slm-qnxsdc`) next to the system's, through `sudo -n`. Both components still run as `qnxuser` (`<SLM:user>`). On our guest, qnxuser's sudo needs no password (the `abuild` group's rule). If yours asks for one, `run-qnx.sh` says so and falls back to `supervise.py`, a small Python supervisor that does the same job; `SUPERVISOR=python` picks it on purpose.
+> **QNX note: SLM and sudo.** `run-qnx.sh` runs its own `slm` (`-n /dev/slm-qnxsdc`) next to the system's, through `sudo -n`. Both components still run as `qnxuser` (`<SLM:user>`). On our guest, qnxuser's sudo needs no password (the `abuild` group's rule). If yours asks for one, `run-qnx.sh` says so and falls back to `supervise.py`, a small Python supervisor that does the same job, but without `/dev/bedside` (nobody gives rtcore the ability); `SUPERVISOR=python` picks it on purpose.
 
 > **QNX note: priority inheritance.** Run `Q 'pidin -P rtcore'` a few times. The thread is usually at `30f` (FIFO, 30), but sometimes at `10f`. While a server thread handles a message, QNX runs it at the sender's priority, so the low-priority gateway can't borrow the core's high priority. The next timer pulse, sent at 30, raises it back.
 
-✅ **Checkpoint:** the dashboard shows `SDC LINK: CONNECTED`, live HR, SpO2 and NIBP, and the alarm banner. On QNX, `~/work/logs/rtcore.log` prints `ALARM ACTIVE …` every second.
+✅ **Checkpoint:** the dashboard shows `SDC LINK: CONNECTED`, live HR, SpO2 and NIBP, and the alarm banner. On QNX, `~/work/logs/rtcore.log` prints `ALARM ACTIVE …` every second, and `Q 'cat /dev/bedside/alarm'` prints `ACTIVE`.
 
 ## Break it on purpose
 Duration: 5:00
@@ -234,8 +237,10 @@ Duration: 5:00
 The point of splitting real-time and network code into separate processes: kill the network side while the alarm is on.
 
 ```bash
-Q 'sh ~/work/demo/bedside/run-qnx.sh kill-gateway'
+Q 'sh ~/work/demo/bedside/run-qnx.sh kill-gateway; cat /dev/bedside/alarm'
 ```
+
+The alarm file says `ACTIVE` straight after the kill: the core never noticed it was a client short.
 
 Watch the dashboard:
 - It shows `SDC LINK LOST` and freezes the values, saying the bedside alarm keeps running.
@@ -249,7 +254,7 @@ Q 'sh ~/work/demo/bedside/run-qnx.sh stop'; kill %1 2>/dev/null
 bash demo/bedside/fault-test.sh 3
 ```
 
-✅ **Checkpoint:** every check says `PASS`, including `SLM started a new gateway` and `RT core: the same process before the first kill and after the last`, and the run ends with `RESULT PASS (3/3 kills recovered; the local alarm never stopped or skipped a beat)`, as in [`evidence/bedside/qnx805-fault-isolation.log`](https://github.com/jemimamanwana/qnx-sdc/blob/main/evidence/bedside/qnx805-fault-isolation.log). The report gives pass/fail only: per the QNX licence, this repo publishes no QNX timer or IPC timing.
+✅ **Checkpoint:** every check says `PASS`, including `SLM started a new gateway`, `cat /dev/bedside/alarm read ACTIVE before, during and after the kill` and `RT core: the same process before the first kill and after the last`, and the run ends with `RESULT PASS (3/3 kills recovered; the local alarm never stopped or skipped a beat)`, as in [`evidence/bedside/qnx805-fault-isolation.log`](https://github.com/jemimamanwana/qnx-sdc/blob/main/evidence/bedside/qnx805-fault-isolation.log). The report gives pass/fail only: per the QNX licence, this repo publishes no QNX timer or IPC timing.
 
 > **The whole demo in one command.** `bash demo/demo.sh` runs steps 9 and 10 scene by scene and waits for Enter between scenes, which is handy for recording. `--auto` runs it straight through and ends with `DEMO PASS`.
 
@@ -272,6 +277,7 @@ Duration: 2:00
 | Provider runs, but every notification fails with `islice()` ValueError | `sysconf(SC_IOV_MAX)` = -1 | python3 r6 (#981) or `demo/qnx_compat.py` |
 | Python segfaults in `ctypes.CDLL('libc.so')` | `libc.so` points at a second copy of libc | use `ctypes.CDLL(None)` |
 | `syntax error: '(' unexpected` in a script with `stop()` | QNX `sh` predefines `stop` as an alias | rename the function |
+| `cat: /dev/bedside/alarm: No such file or directory`, and `rtcore.log` says `WARN no /dev/bedside` | rtcore was started without the `pathspace` ability (directly, or under `supervise.py`) | start it with `run-qnx.sh start`, so SLM gives it the ability |
 | Consumer never reconnects after a provider restart (`Connection refused`) | sdc11073's discovery cache keeps the old port | `discovery.clear_remote_services()` before searching |
 | Timestamps between WSL and QNX disagree by up to 0.5 s | WSL's own clock drifts and gets stepped by Hyper-V | compare intervals on one clock (`CLOCK_MONOTONIC`), or run chrony in WSL too |
 

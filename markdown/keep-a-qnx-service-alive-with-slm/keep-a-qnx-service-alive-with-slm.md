@@ -166,7 +166,19 @@ mkdir /tmp/qnx-slm-lab &&
 
 The `umask` keeps the new lab files private by removing permissions for the group and other users.
 
-If any command fails, stop and fix it. Keep the same child shell for the rest of the lab. Some checks below end with `exit 2` when they fail. That closes only the child shell, and your root shell stays open: run the cleanup step at the end of the lab, then start again from this step.
+If any command fails, stop and fix it. Keep the same child shell for the rest of the lab. Some checks below end with `exit 2` when they fail. That closes only the child shell, and your root shell stays open. The lab's shell functions close with the child shell, so the cleanup step at the end of the lab no longer works. In the root shell, run this block instead. It stops only the SLM instance that uses `/dev/slm_codelab`, stops any lab service still running, and removes the lab directory. Then start again from this step.
+
+```sh
+lab_slm=$(pidin -f aA | awk '$2 ~ /(^|\/)slm$/ && / -n \/dev\/slm_codelab / { print $1 }')
+[ -z "$lab_slm" ] || kill -TERM $lab_slm
+tries=15; while [ -e /dev/slm_codelab ] && [ "$tries" -gt 0 ]; do sleep 1; tries=$((tries - 1)); done
+slay -f -Q heartbeatd reporterd; rm -r -f /tmp/qnx-slm-lab
+[ ! -e /dev/slm_codelab ] && [ ! -e /tmp/qnx-slm-lab ] && pidin -f an | awk '$2 ~ /(^|\/)slm$/ { print "Lab removed. System SLM PID " $1 " still running" }'
+```
+
+```console
+Lab removed. System SLM PID 16386 still running
+```
 
 ## Start the private SLM instance
 Duration: 5:00

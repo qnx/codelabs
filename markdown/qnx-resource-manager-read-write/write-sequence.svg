@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="510" viewBox="0 0 860 510" font-family="Roboto, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#3c4043"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#188038"/>
+    </marker>
+  </defs>
+  <rect width="860" height="510" fill="#ffffff"/>
+
+  <!-- kernel band -->
+  <rect x="10" y="10" width="320" height="490" rx="8" fill="#eceff1" stroke="#bdc1c6" stroke-width="1.5"/>
+  <text x="26" y="34" font-size="13" font-weight="bold" fill="#5f6368">Microkernel and process manager</text>
+
+  <!-- user space band -->
+  <rect x="340" y="10" width="510" height="490" rx="8" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.5"/>
+  <text x="356" y="34" font-size="13" font-weight="bold" fill="#5f6368">User space: processes</text>
+
+  <!-- lifeline heads -->
+  <rect x="60" y="52" width="220" height="72" rx="10" fill="#ffffff" stroke="#5f6368" stroke-width="1.5"/>
+  <text x="170" y="78" font-size="18" font-weight="bold" text-anchor="middle" fill="#202124">procnto</text>
+  <text x="170" y="98" font-size="12" text-anchor="middle" fill="#3c4043">microkernel and</text>
+  <text x="170" y="114" font-size="12" text-anchor="middle" fill="#3c4043">process manager</text>
+
+  <rect x="370" y="52" width="200" height="72" rx="10" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.5"/>
+  <text x="470" y="78" font-size="18" font-weight="bold" text-anchor="middle" fill="#202124">echo</text>
+  <text x="470" y="98" font-size="12" text-anchor="middle" fill="#3c4043">a client, in your shell</text>
+  <text x="470" y="114" font-size="12" text-anchor="middle" fill="#3c4043">terminal 2</text>
+
+  <rect x="630" y="52" width="200" height="72" rx="10" fill="#e6f4ea" stroke="#188038" stroke-width="1.5"/>
+  <text x="730" y="78" font-size="18" font-weight="bold" text-anchor="middle" fill="#202124">hello</text>
+  <text x="730" y="98" font-size="12" text-anchor="middle" fill="#3c4043">your resource manager</text>
+  <text x="730" y="114" font-size="12" text-anchor="middle" fill="#3c4043">terminal 1</text>
+
+  <!-- lifelines -->
+  <line x1="170" y1="124" x2="170" y2="490" stroke="#9aa0a6" stroke-width="1.5" stroke-dasharray="4,4"/>
+  <line x1="470" y1="124" x2="470" y2="490" stroke="#9aa0a6" stroke-width="1.5" stroke-dasharray="4,4"/>
+  <line x1="730" y1="124" x2="730" y2="490" stroke="#9aa0a6" stroke-width="1.5" stroke-dasharray="4,4"/>
+
+  <!-- hello waits -->
+  <rect x="664" y="139" width="132" height="18" fill="#f8f9fa"/>
+  <text x="730" y="152" font-size="12" text-anchor="middle" fill="#3c4043" font-style="italic">waiting for messages</text>
+
+  <!-- activation bars -->
+  <rect x="465" y="180" width="10" height="280" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.2"/>
+  <rect x="165" y="180" width="10" height="80" fill="#ffffff" stroke="#5f6368" stroke-width="1.2"/>
+  <rect x="725" y="300" width="10" height="30" fill="#e6f4ea" stroke="#188038" stroke-width="1.2"/>
+  <rect x="725" y="380" width="10" height="70" fill="#e6f4ea" stroke="#188038" stroke-width="1.2"/>
+
+  <!-- 1: who registered the pathname -->
+  <line x1="465" y1="180" x2="176" y2="180" stroke="#3c4043" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="320" y="171" font-size="13" text-anchor="middle" fill="#202124">① open(): who registered /dev/hello?</text>
+
+  <!-- procnto looks it up -->
+  <path d="M165,200 H125 V228 H164" fill="none" stroke="#3c4043" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="118" y="210" font-size="12" text-anchor="end" fill="#202124">looks up the</text>
+  <text x="118" y="225" font-size="12" text-anchor="end" fill="#202124">pathname space</text>
+
+  <!-- 2: hello did -->
+  <line x1="175" y1="260" x2="464" y2="260" stroke="#3c4043" stroke-width="1.8" stroke-dasharray="6,4" marker-end="url(#arrow)"/>
+  <text x="320" y="251" font-size="13" text-anchor="middle" fill="#202124">② hello registered it</text>
+
+  <!-- 3: connect message, and its reply -->
+  <line x1="475" y1="300" x2="724" y2="300" stroke="#3c4043" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="600" y="291" font-size="13" text-anchor="middle" fill="#202124">③ open(): connect message</text>
+  <line x1="725" y1="330" x2="476" y2="330" stroke="#5f6368" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arrow)"/>
+  <text x="600" y="346" font-size="12" text-anchor="middle" fill="#5f6368">reply from the default open function</text>
+
+  <!-- 4: read message -->
+  <line x1="475" y1="380" x2="724" y2="380" stroke="#3c4043" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <text x="600" y="371" font-size="13" text-anchor="middle" fill="#202124">④ write(): _IO_WRITE message</text>
+  <text x="600" y="396" font-size="12" text-anchor="middle" fill="#3c4043">with the bytes "Hello from terminal 2"</text>
+
+  <!-- 5: reply with the text -->
+  <line x1="725" y1="450" x2="476" y2="450" stroke="#188038" stroke-width="1.8" stroke-dasharray="6,4" marker-end="url(#arrow-green)"/>
+  <text x="600" y="441" font-size="13" text-anchor="middle" fill="#188038">⑤ reply: how many bytes it took</text>
+
+  <!-- the pathname space, as a note -->
+  <line x1="70" y1="232" x2="70" y2="300" stroke="#9aa0a6" stroke-width="1.2" stroke-dasharray="3,3"/>
+  <path d="M22,300 H304 L318,314 V440 H22 Z" fill="#ffffff" stroke="#5f6368" stroke-width="1.2"/>
+  <path d="M304,300 V314 H318" fill="none" stroke="#5f6368" stroke-width="1.2"/>
+  <text x="34" y="322" font-size="13" font-weight="bold" fill="#202124">pathname space</text>
+  <text x="34" y="344" font-size="12" fill="#5f6368">Pathname</text>
+  <text x="150" y="344" font-size="12" fill="#5f6368">Registered by</text>
+  <line x1="34" y1="350" x2="306" y2="350" stroke="#bdc1c6" stroke-width="1"/>
+  <text x="34" y="370" font-size="12" fill="#202124" font-family="monospace">/data</text>
+  <text x="150" y="370" font-size="12" fill="#202124" font-family="monospace">devb-sdmmc-bcm2711</text>
+  <text x="34" y="390" font-size="12" fill="#202124" font-family="monospace">/dev/thermal</text>
+  <text x="150" y="390" font-size="12" fill="#202124" font-family="monospace">rpi_thermal</text>
+  <rect x="28" y="396" width="282" height="19" rx="3" fill="#e6f4ea"/>
+  <text x="34" y="410" font-size="12" fill="#188038" font-weight="bold" font-family="monospace">/dev/hello</text>
+  <text x="150" y="410" font-size="12" fill="#188038" font-weight="bold" font-family="monospace">hello</text>
+</svg>

@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="808" height="148" viewBox="0 0 808 148" font-family="Roboto, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5f6368"/>
+    </marker>
+  </defs>
+  <rect width="808" height="148" fill="#ffffff"/>
+  <text x="404" y="16" font-size="12" font-weight="bold" fill="#5f6368" text-anchor="middle">hello_read() runs once for each _IO_READ message</text>
+  <path d="M8,32 L8,26 L800,26 L800,32" fill="none" stroke="#9aa0a6" stroke-width="1.2"/>
+
+  <!-- 1 -->
+  <rect x="8" y="50" width="144" height="86" rx="10" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.5"/>
+  <circle cx="80" cy="50" r="12" fill="#bdc1c6"/>
+  <g text-anchor="middle">
+    <text x="80" y="55" font-size="13" font-weight="bold" fill="#ffffff">1</text>
+    <text x="80" y="82" font-size="13" font-weight="bold" fill="#9aa0a6">Check the open</text>
+    <text x="80" y="104" font-size="10.5" fill="#9aa0a6" font-family="monospace">iofunc_read_verify()</text>
+  </g>
+  <line x1="154" y1="93" x2="168" y2="93" stroke="#5f6368" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+  <!-- 2 -->
+  <rect x="170" y="50" width="144" height="86" rx="10" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.5"/>
+  <circle cx="242" cy="50" r="12" fill="#bdc1c6"/>
+  <g text-anchor="middle">
+    <text x="242" y="55" font-size="13" font-weight="bold" fill="#ffffff">2</text>
+    <text x="242" y="82" font-size="13" font-weight="bold" fill="#9aa0a6">Find what's left</text>
+    <text x="242" y="104" font-size="10.5" fill="#9aa0a6" font-family="monospace">ocb-&gt;offset</text>
+  </g>
+  <line x1="316" y1="93" x2="330" y2="93" stroke="#5f6368" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+  <!-- 3 -->
+  <rect x="332" y="50" width="144" height="86" rx="10" fill="#e6f4ea" stroke="#188038" stroke-width="1.5"/>
+  <circle cx="404" cy="50" r="12" fill="#188038"/>
+  <g text-anchor="middle">
+    <text x="404" y="55" font-size="13" font-weight="bold" fill="#ffffff">3</text>
+    <text x="404" y="82" font-size="13" font-weight="bold" fill="#202124">Show the read</text>
+    <text x="404" y="104" font-size="10.5" fill="#188038" font-family="monospace">fprintf()</text>
+  </g>
+  <line x1="478" y1="93" x2="492" y2="93" stroke="#5f6368" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+  <!-- 4 -->
+  <rect x="494" y="50" width="144" height="86" rx="10" fill="#e6f4ea" stroke="#188038" stroke-width="1.5"/>
+  <circle cx="566" cy="50" r="12" fill="#188038"/>
+  <g text-anchor="middle">
+    <text x="566" y="55" font-size="13" font-weight="bold" fill="#ffffff">4</text>
+    <text x="566" y="82" font-size="13" font-weight="bold" fill="#202124">Reply with text</text>
+    <text x="566" y="104" font-size="10.5" fill="#188038" font-family="monospace">MsgReply()</text>
+  </g>
+  <line x1="640" y1="93" x2="654" y2="93" stroke="#5f6368" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+  <!-- 5 -->
+  <rect x="656" y="50" width="144" height="86" rx="10" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.5"/>
+  <circle cx="728" cy="50" r="12" fill="#bdc1c6"/>
+  <g text-anchor="middle">
+    <text x="728" y="55" font-size="13" font-weight="bold" fill="#ffffff">5</text>
+    <text x="728" y="82" font-size="13" font-weight="bold" fill="#9aa0a6">Move the offset</text>
+    <text x="728" y="104" font-size="10.5" fill="#9aa0a6" font-family="monospace">ocb-&gt;offset += nbytes</text>
+  </g>
+
+</svg>

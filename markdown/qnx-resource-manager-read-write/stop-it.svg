@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="330" viewBox="0 0 780 330" font-family="Roboto, Arial, sans-serif">
+  <rect width="780" height="330" fill="#ffffff"/>
+
+  <!-- before -->
+  <text x="190" y="22" font-size="14" font-weight="bold" text-anchor="middle" fill="#202124">Before: your resource manager runs</text>
+  <rect x="10" y="34" width="360" height="186" rx="8" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.5"/>
+  <text x="24" y="54" font-size="12" font-weight="bold" fill="#5f6368">User space</text>
+  <g font-size="13" text-anchor="middle">
+    <rect x="24" y="66" width="160" height="40" rx="8" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.5"/>
+    <text x="104" y="91" fill="#202124">your two terminals</text>
+    <rect x="196" y="66" width="160" height="40" rx="8" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.5"/>
+    <text x="276" y="91" fill="#202124">ssh connections</text>
+    <rect x="24" y="118" width="160" height="40" rx="8" fill="#e6f4ea" stroke="#188038" stroke-width="1.5"/>
+    <text x="104" y="143" fill="#202124" font-family="monospace">rpi_thermal</text>
+    <rect x="196" y="118" width="160" height="40" rx="8" fill="#e6f4ea" stroke="#188038" stroke-width="1.5"/>
+    <text x="276" y="143" fill="#202124" font-family="monospace">devb-sdmmc-bcm2711</text>
+    <rect x="110" y="170" width="160" height="40" rx="8" fill="#e6f4ea" stroke="#188038" stroke-width="2.5"/>
+    <text x="190" y="195" fill="#202124"><tspan font-family="monospace" font-weight="bold">hello</tspan> (yours)</text>
+  </g>
+  <rect x="10" y="230" width="360" height="92" rx="8" fill="#eceff1" stroke="#bdc1c6" stroke-width="1.5"/>
+  <text x="24" y="250" font-size="12" font-weight="bold" fill="#5f6368">Pathname space (procnto)</text>
+  <g font-size="13" font-family="monospace" fill="#202124">
+    <text x="24" y="272">/data</text><text x="154" y="272">devb-sdmmc-bcm2711</text>
+    <text x="24" y="292">/dev/thermal</text><text x="154" y="292">rpi_thermal</text>
+    <text x="24" y="312" fill="#188038" font-weight="bold">/dev/hello</text><text x="154" y="312" fill="#188038" font-weight="bold">hello</text>
+  </g>
+
+  <!-- the crash -->
+  <text x="390" y="170" font-size="13" text-anchor="middle" fill="#202124">crash</text>
+  <path d="M376,180 L398,180" stroke="#3c4043" stroke-width="2" fill="none"/>
+  <path d="M396,174 L404,180 L396,186 z" fill="#3c4043"/>
+
+  <!-- after -->
+  <text x="595" y="22" font-size="14" font-weight="bold" text-anchor="middle" fill="#202124">After: hello is gone, the rest runs on</text>
+  <rect x="410" y="34" width="360" height="186" rx="8" fill="#f8f9fa" stroke="#dadce0" stroke-width="1.5"/>
+  <text x="424" y="54" font-size="12" font-weight="bold" fill="#5f6368">User space</text>
+  <g font-size="13" text-anchor="middle">
+    <rect x="424" y="66" width="160" height="40" rx="8" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.5"/>
+    <text x="504" y="91" fill="#202124">your two terminals</text>
+    <rect x="596" y="66" width="160" height="40" rx="8" fill="#e8f0fe" stroke="#1a73e8" stroke-width="1.5"/>
+    <text x="676" y="91" fill="#202124">ssh connections</text>
+    <rect x="424" y="118" width="160" height="40" rx="8" fill="#e6f4ea" stroke="#188038" stroke-width="1.5"/>
+    <text x="504" y="143" fill="#202124" font-family="monospace">rpi_thermal</text>
+    <rect x="596" y="118" width="160" height="40" rx="8" fill="#e6f4ea" stroke="#188038" stroke-width="1.5"/>
+    <text x="676" y="143" fill="#202124" font-family="monospace">devb-sdmmc-bcm2711</text>
+    <rect x="510" y="170" width="160" height="40" rx="8" fill="#ffffff" stroke="#9aa0a6" stroke-width="1.5" stroke-dasharray="5,4"/>
+    <text x="590" y="195" fill="#9aa0a6">hello: gone</text>
+  </g>
+  <rect x="410" y="230" width="360" height="92" rx="8" fill="#eceff1" stroke="#bdc1c6" stroke-width="1.5"/>
+  <text x="424" y="250" font-size="12" font-weight="bold" fill="#5f6368">Pathname space (procnto)</text>
+  <g font-size="13" font-family="monospace" fill="#202124">
+    <text x="424" y="272">/data</text><text x="554" y="272">devb-sdmmc-bcm2711</text>
+    <text x="424" y="292">/dev/thermal</text><text x="554" y="292">rpi_thermal</text>
+    <text x="424" y="312" fill="#9aa0a6" text-decoration="line-through">/dev/hello</text><text x="554" y="312" fill="#9aa0a6" text-decoration="line-through">hello</text>
+  </g>
+</svg>

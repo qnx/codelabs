@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="148" viewBox="0 0 780 148" font-family="Roboto, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5f6368"/>
+    </marker>
+  </defs>
+  <rect width="780" height="148" fill="#ffffff"/>
+
+  <!-- which stages run once and which run for ever -->
+  <g font-size="12" font-weight="bold" fill="#5f6368" text-anchor="middle">
+    <text x="312" y="16">Runs once, at the start</text>
+    <text x="702" y="16">Runs for ever</text>
+  </g>
+  <path d="M10,32 L10,26 L614,26 L614,32 M634,32 L634,26 L770,26 L770,32" fill="none" stroke="#9aa0a6" stroke-width="1.2"/>
+
+  <!-- 1 -->
+  <rect x="10" y="50" width="136" height="86" rx="10" fill="#e6f4ea" stroke="#188038" stroke-width="1.5"/>
+  <circle cx="78" cy="50" r="12" fill="#188038"/>
+  <g text-anchor="middle">
+    <text x="78" y="55" font-size="13" font-weight="bold" fill="#ffffff">1</text>
+    <text x="78" y="82" font-size="13" font-weight="bold" fill="#202124">Create a channel</text>
+    <text x="78" y="104" font-size="11" fill="#188038" font-family="monospace">dispatch_create()</text>
+  </g>
+  <line x1="148" y1="93" x2="164" y2="93" stroke="#5f6368" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+  <!-- 2 -->
+  <rect x="166" y="50" width="136" height="86" rx="10" fill="#e6f4ea" stroke="#188038" stroke-width="1.5"/>
+  <circle cx="234" cy="50" r="12" fill="#188038"/>
+  <g text-anchor="middle">
+    <text x="234" y="55" font-size="13" font-weight="bold" fill="#ffffff">2</text>
+    <text x="234" y="82" font-size="13" font-weight="bold" fill="#202124">Fill the tables</text>
+    <text x="234" y="104" font-size="11" fill="#188038" font-family="monospace">iofunc_func_init()</text>
+  </g>
+  <line x1="304" y1="93" x2="320" y2="93" stroke="#5f6368" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+  <!-- 3 -->
+  <rect x="322" y="50" width="136" height="86" rx="10" fill="#e6f4ea" stroke="#188038" stroke-width="1.5"/>
+  <circle cx="390" cy="50" r="12" fill="#188038"/>
+  <g text-anchor="middle">
+    <text x="390" y="55" font-size="13" font-weight="bold" fill="#ffffff">3</text>
+    <text x="390" y="82" font-size="13" font-weight="bold" fill="#202124">Set the attributes</text>
+    <text x="390" y="104" font-size="11" fill="#188038" font-family="monospace">iofunc_attr_init()</text>
+  </g>
+  <line x1="460" y1="93" x2="476" y2="93" stroke="#5f6368" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+  <!-- 4 -->
+  <rect x="478" y="50" width="136" height="86" rx="10" fill="#e6f4ea" stroke="#188038" stroke-width="1.5"/>
+  <circle cx="546" cy="50" r="12" fill="#188038"/>
+  <g text-anchor="middle">
+    <text x="546" y="55" font-size="13" font-weight="bold" fill="#ffffff">4</text>
+    <text x="546" y="82" font-size="13" font-weight="bold" fill="#202124">Register a pathname</text>
+    <text x="546" y="104" font-size="11" fill="#188038" font-family="monospace">resmgr_attach()</text>
+  </g>
+  <line x1="616" y1="93" x2="632" y2="93" stroke="#5f6368" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+  <!-- 5 -->
+  <rect x="634" y="50" width="136" height="86" rx="10" fill="#e6f4ea" stroke="#188038" stroke-width="1.5"/>
+  <circle cx="702" cy="50" r="12" fill="#188038"/>
+  <g text-anchor="middle">
+    <text x="702" y="55" font-size="13" font-weight="bold" fill="#ffffff">5</text>
+    <text x="702" y="82" font-size="13" font-weight="bold" fill="#202124">Wait for messages</text>
+    <text x="702" y="104" font-size="11" fill="#188038" font-family="monospace">dispatch_block()</text>
+    <text x="702" y="120" font-size="11" fill="#188038" font-family="monospace">dispatch_handler()</text>
+  </g>
+
+</svg>

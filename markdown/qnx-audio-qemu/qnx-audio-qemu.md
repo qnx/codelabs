@@ -639,7 +639,7 @@ io-snd ◄─► guard (SCHED_FIFO 53)                        proc (SCHED_FIFO 5
   owns the device         MsgReply(input of block n+1) ─►  owns no device
 ```
 
-`guard.c` owns the sound device and is small enough to read in a few minutes. `proc.c` is the "processing", a stand-in for a real algorithm: it lowers the level. Every 16 ms block the guard reads the input, replies to `proc` with it, and waits up to 12 ms for the processed block. If the block came in time, it plays that. If not (`proc` crashed, hung or was late), it plays the input itself. Either way it limits every sample to half of full scale. So a crash in the processing costs processing, never sound.
+`guard.c` owns the sound device and is small enough to read in a few minutes. `proc.c` is the processing in miniature: it lowers the level. Every 16 ms block the guard reads the input, replies to `proc` with it, and waits up to 12 ms for the processed block. If the block came in time, it plays that. If not (`proc` crashed, hung or was late), it plays the input itself. Either way it limits every sample to half of full scale. So a crash in the processing costs processing, never sound.
 
 ### One message, a reply as the next input
 

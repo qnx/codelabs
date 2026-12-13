@@ -1,14 +1,14 @@
 id: qnx-resmgr-telemetry
 title: Turn a Real-Time System into Files with a QNX 8.0 Resource Manager
 summary: Build a SCHED_FIFO shared-memory producer and a resource manager that exposes live telemetry and a safe control file under /dev, then test it in a QNX 8.0 QEMU image.
-categories: Real-Time Systems, System Programming
+categories: Real-Time Systems
 tags: intermediate
-platforms: QEMU, QNX 8.0
+platforms: QEMU, Windows (WSL), Ubuntu
 published: 2026-12-09
+featured: false
 status: published
 authors: Vivek Yarra
 feedback_link: https://github.com/qnx/codelabs/issues
-
 
 # Turn a Real-Time System into Files with a QNX 8.0 Resource Manager
 
@@ -67,7 +67,7 @@ Read these now; they explain design choices later on.
 2. **`ClockPeriod()` is not supported on QNX 8.0.** On older releases you shortened the system tick to get finer timers. On 8.0 you keep the default tick and ask for **high-resolution timers** with `procmgr_timer_tolerance()`, which sets how much a timer expiry may be delayed (coalesced) for the process. A tolerance of 10 microseconds means "wake me within 10 us of my deadline".
 3. **Nested virtualization (QEMU+KVM inside WSL2) breaks the guest clock.** QNX mis-calibrates the TSC and guest time can run several times too fast. The fix is to tell `startup-x86` the real cycle counter frequency with `-f <Hz>`. Also the QEMU disk may appear later than `mkqnximage`'s default 5-second wait, so the boot script must wait longer for `/dev/hd0`. Both fixes are applied by `build_image.sh` (see the image step), exactly as in Ballast's `host/build_image.sh`.
 
-> The microsecond-level latency numbers you will see under nested virtualization measure the *emulator*, not QNX. Treat them as a demonstration of the API, not a benchmark.
+> Latency numbers you see inside a virtual machine reflect that machine. Use them to learn the API; they are not a benchmark of QNX.
 
 ---
 
@@ -108,7 +108,7 @@ typedef struct {
 
     /* Sequence lock: odd while the producer is writing, even when stable. */
     _Atomic uint32_t seq;
-    double   t_s;                      /* simulated time, seconds */
+    double   t_s;                      /* model time, seconds */
     double   freq_hz;                  /* grid frequency */
     double   power_mw;                 /* power at the point of connection */
     uint64_t ticks;                    /* number of samples produced */
@@ -140,7 +140,7 @@ Create **producer.c**. It does four things: enable high-resolution timers, make 
 
 ```c
 /*
- * producer.c - simulated grid measurement written into shared memory at 1 kHz
+ * producer.c - grid measurement model written into shared memory at 1 kHz
  * by a SCHED_FIFO thread pinned to one CPU, on high-resolution timers.
  *
  * Build:  qcc -Vgcc_ntox86_64 -Wall -o telemetry-producer producer.c
@@ -242,7 +242,7 @@ int main(void)
         if (late_us > s->worst_late_us) s->worst_late_us = late_us;
         if (late_us > 500.0) s->late_ticks++;
 
-        /* 4. Simulate. In ACTIVE mode a "controller" damps the oscillation. */
+        /* 4. Model step. In ACTIVE mode a "controller" damps the oscillation. */
         double t = (double)n * dt;
         double damp = atomic_load(&s->mode) == TM_MODE_ACTIVE ? 0.2 : 1.0;
         double osc = sin(2.0 * M_PI * 0.4 * t);
@@ -261,7 +261,7 @@ int main(void)
 * **`ThreadCtl(_NTO_TCTL_RUNMASK, mask)`** restricts the calling thread to the CPUs in `mask`. Bit 1 (`0x2`) means CPU 1. Other work, such as the resource manager, is free to use the remaining cores.
 * **Absolute deadlines.** We compute `due = t0 + n * dt` and sleep with `TIMER_ABSTIME`. If one wake-up is late, the next is *not* pushed later; there is no cumulative drift.
 * **The lateness counters** (`late_ticks`, `worst_late_us`) go into shared memory so you can read them from the status file in the testing step.
-* **ACTIVE vs BYPASS.** The simulated "controller" damps the oscillation to 20% in ACTIVE mode. This makes the mode file visible: after you write to it, `frequency` swings measurably less.
+* **ACTIVE vs BYPASS.** The model's "controller" damps the oscillation to 20% in ACTIVE mode. This makes the mode file visible: after you write to it, `frequency` swings measurably less.
 
 ---
 

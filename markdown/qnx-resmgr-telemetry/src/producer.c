@@ -1,5 +1,5 @@
 /*
- * producer.c - simulated grid measurement written into shared memory at 1 kHz
+ * producer.c - grid measurement model written into shared memory at 1 kHz
  * by a SCHED_FIFO thread pinned to one CPU, on high-resolution timers.
  *
  * Build:  qcc -Vgcc_ntox86_64 -Wall -o telemetry-producer producer.c
@@ -101,7 +101,7 @@ int main(void)
         if (late_us > s->worst_late_us) s->worst_late_us = late_us;
         if (late_us > 500.0) s->late_ticks++;
 
-        /* 4. Simulate. In ACTIVE mode a "controller" damps the oscillation. */
+        /* 4. Model step. In ACTIVE mode a "controller" damps the oscillation. */
         double t = (double)n * dt;
         double damp = atomic_load(&s->mode) == TM_MODE_ACTIVE ? 0.2 : 1.0;
         double osc = sin(2.0 * M_PI * 0.4 * t);

@@ -19,7 +19,7 @@ typedef struct {
 
     /* Sequence lock: odd while the producer is writing, even when stable. */
     _Atomic uint32_t seq;
-    double   t_s;                      /* simulated time, seconds */
+    double   t_s;                      /* model time, seconds */
     double   freq_hz;                  /* grid frequency */
     double   power_mw;                 /* power at the point of connection */
     uint64_t ticks;                    /* number of samples produced */

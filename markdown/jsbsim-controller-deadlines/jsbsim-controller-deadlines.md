@@ -6,7 +6,7 @@ tags: intermediate
 platforms: QEMU
 published: 2026-12-13
 featured: false
-status: draft
+status: published
 authors: Anush Tikoo
 feedback_link: https://github.com/anushTikoo/jsbsim-qnx/issues
 
@@ -17,20 +17,14 @@ Duration: 1:00
 
 Investigate controller deadlines with JSBSim on QNX 8.0. Work through the recorded exercises in 10–15 minutes, or reproduce the full experiment in 30–45 minutes after setup. You'll measure time from scheduled release, use a trace to explain the scheduler, and write a timing check you can run in CI.
 
-[Open the guided codelab](https://anushtikoo.github.io/jsbsim-qnx/codelab.html)
+[Launch the interactive browser lab — no QNX installation required](https://anushtikoo.github.io/jsbsim-qnx/codelab.html)
 
 ## 0. Can you spot the missed deadline?
 Duration: 2:00
 
 A flight controller requests an aircraft update every 8.333 ms. Two requests returned valid aircraft states, and both measured **6.203 ms** from send to reply. Did both replies meet the deadline?
 
-### Paper exercise and solution
-
-Before looking at the evidence, pick one answer: both, only A, only B, or insufficient information.
-
-Now add the time between scheduled release and send. Request A spent **0.386 ms** and B spent **2.717 ms** before sending. Which meets the deadline?
-
-A completes in 6.589 ms and B completes in 8.920 ms. The RTTs differ by only 109 ns. Both rows come from [fixed-priority trial 3](https://github.com/anushTikoo/jsbsim-qnx/blob/main/docs/evidence/priority-original/loaded-3-priority-fixed.csv), steps 644 and 345 respectively. Displayed values are rounded.
+Record your prediction before continuing. Choose both, only A, only B, or insufficient information.
 
 You’ll learn to distinguish simulation time from elapsed time, find the delay that makes a reply late, and use a QNX kernel trace to explain a scheduling decision. Then you’ll write a check you can run in CI.
 
@@ -39,6 +33,14 @@ You’ll learn to distinguish simulation time from elapsed time, find the delay 
 
 ## 1. Choose the right clock interval
 Duration: 2:00
+
+### Revisit your prediction
+
+You need the time elapsed before sending to tell which reply met the deadline.
+
+Now add the time between scheduled release and send. Request A spent **0.386 ms** and B spent **2.717 ms** before sending. Calculate both totals before checking the result.
+
+A completes in 6.589 ms and B completes in 8.920 ms. The RTTs differ by only 109 ns. Both rows come from [fixed-priority trial 3](https://github.com/anushTikoo/jsbsim-qnx/blob/main/docs/evidence/priority-original/loaded-3-priority-fixed.csv), steps 644 and 345 respectively. Displayed values are rounded.
 
 The controller is released every 1/120 s. The benchmark measures three intervals on a monotonic clock:
 
@@ -54,6 +56,17 @@ JSBSim advances by one fixed simulation step for each accepted command. Its `tim
 
 ## 2. Make the checker fail correctly
 Duration: 3:00
+
+**Browser route.** Run the interactive checker in the [browser lab](https://anushtikoo.github.io/jsbsim-qnx/codelab.html).
+
+**Local route.** Install Git and Python 3, then clone the repository.
+
+**Linux host · clone the project**
+
+```sh
+git clone https://github.com/anushTikoo/jsbsim-qnx.git
+cd jsbsim-qnx
+```
 
 Run the faulty condition against the three original fixed-priority trials. The first 120 rows of each trial are warm-up. Keep exactly 600 timed rows from each 720-row trial.
 
@@ -90,17 +103,17 @@ These measurements describe the JSBSim controller and simulation workload under 
 
 ### Run on your QNX guest
 
-**What you need.** An x86_64 Linux host with Git, Bash, CMake, Ninja, GNU tar, coreutils, OpenSSH, util-linux and Python 3. Install QNX SDP 8.0 with an appropriate license and start an x86_64 QNX 8.0 guest with at least two virtual CPUs and SSH access. Optional fresh traces require an instrumented kernel and permission to run `tracelogger`. Godot is optional throughout the scheduling investigation.
+**What you need.** An x86_64 Linux host with Git, Bash, CMake, Ninja, GNU tar, coreutils, OpenSSH, util-linux and Python 3. Install QNX SDP 8.0 with an appropriate license and start an x86_64 QNX 8.0 guest with at least two virtual CPUs and SSH access. Optional fresh traces require an instrumented QNX kernel and permission to run `sudo -n tracelogger` without a password prompt. Godot is optional throughout the scheduling investigation.
 
 | Linux host | Connection | QNX guest |
 | --- | --- | --- |
 | QNX SDP, `qcc` / `q++`, Python analysis | SSH and copied CSVs | JSBSim service, benchmark client, competing task |
 
-**Linux host · clone and preflight**
+Use the repository from the local checker exercise. If you took the browser route, clone it using the commands in the previous step.
+
+**Linux host · repository root, guest preflight**
 
 ```sh
-git clone https://github.com/anushTikoo/jsbsim-qnx.git
-cd jsbsim-qnx
 export QNX_SSH=qnxuser@GUEST_IP
 ssh "$QNX_SSH" uname -a
 ./quickstart.sh --doctor
@@ -134,7 +147,14 @@ Three threads share guest CPU 1: the P20 controller, the P16 competing task, and
 
 **Predict.** Which thread runs first after the controller blocks in each configuration?
 
-### Compare the two configurations
+Record your predicted order in both modes before continuing.
+
+**Apply it.** A high-priority loop calls a logging service that compresses large writes. Should the compression run at the caller's priority? Consider replying after bounded work and doing the diagnostic processing on a separate worker.
+
+## 5. Read the kernel trace
+Duration: 3:00
+
+### Check your scheduling prediction
 
 | Channel | First after controller blocks | Then |
 | --- | --- | --- |
@@ -143,10 +163,7 @@ Three threads share guest CPU 1: the P20 controller, the P16 competing task, and
 
 The [benchmark implementation](https://github.com/anushTikoo/jsbsim-qnx/blob/main/demo/flight/ipc-benchmark.cpp#L389-L443) calls `transport.open(fixed ? _NTO_CHF_FIXED_PRIORITY : 0)`. The transport passes the flags to `ChannelCreate()`. QNX enables message-driven inheritance on an ordinary channel. The flag suppresses it for that channel. [QNX message-driven priority inheritance](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.sys_arch/topic/ipc_Priority_inheritance_messages.html)
 
-**Apply it.** A high-priority loop calls a logging service that compresses large writes. Should the compression run at the caller's priority? Consider replying after bounded work and doing the diagnostic processing on a separate worker.
-
-## 5. Read the kernel trace
-Duration: 3:00
+### Compare the recorded markers
 
 Use the recorded markers first. At step 100, predict which marker follows dispatch: the reply or the competing task. Then compare both modes and try another step.
 
@@ -208,11 +225,26 @@ python3 demo/tools/check_deadlines.py --results docs/evidence/priority-original 
     --mode inherit --rate 120 --max-misses 0
 ```
 
-**Expected output · recorded experiment**
+**Expected output · fixed priority**
 
 ```text
-Fixed: 1800 samples, 5 violations, worst trial 3 step 345, 0.587 ms late, FAIL
-Inheritance: 1800 samples, 0 violations, PASS
+Deadline: 8.333333 ms (1/120 s)
+Samples evaluated: 1800
+Deadline violations: 5 (allowed: 0)
+Worst completion: 8.920 ms (trial 3, step 345)
+Maximum lateness: 0.587 ms
+FAIL
+```
+
+**Expected output · message-driven inheritance**
+
+```text
+Deadline: 8.333333 ms (1/120 s)
+Samples evaluated: 1800
+Deadline violations: 0 (allowed: 0)
+Worst completion: 4.140 ms (trial 2, step 291)
+Maximum lateness: 0.000 ms
+PASS
 ```
 
 Exit codes are **0** for a satisfied timing requirement, **2** for invalid or incomplete measurements, and **3** for valid measurements that violate the requirement.
@@ -234,9 +266,16 @@ Expect exit 2. To apply this to another controller, define the release and reply
 ## 7. Investigate a new recording
 Duration: 5:00
 
-A teammate repeated the same experiment. Its flight states match and p99 round trip is below the deadline. Use the [rerun data](https://github.com/anushTikoo/jsbsim-qnx/tree/main/docs/evidence/priority-rerun) before opening the solution. Determine the timed sample count, which mode missed, trial and step, send delay, RTT, completion, lateness, and what the state comparison establishes.
+A teammate repeated the same experiment. Its flight states match and p99 round trip is below the deadline. Use the [rerun data](https://github.com/anushTikoo/jsbsim-qnx/tree/main/docs/evidence/priority-rerun) before continuing to the worked solution. Determine the timed sample count, which mode missed, trial and step, send delay, RTT, completion, lateness, and what the state comparison establishes.
 
-### Hint and worked solution
+### Hints
+
+Discard the first second in each trial. Inspect completion in each mode, then subtract the exact period from the latest reply. Compare aircraft-state fields using the summary tool.
+
+Write down your findings before continuing to the worked solution.
+
+## Review the rerun solution
+Duration: 2:00
 
 Run the checker on `docs/evidence/priority-rerun` for both modes. Use the worst trial and step to look up the original row. Compare the state fields with `python3 demo/tools/summarize_ipc.py docs/evidence/priority-rerun`.
 
@@ -300,7 +339,7 @@ Duration: 2:00
 | SSH fails | Check login and address with `ssh -o BatchMode=yes "$QNX_SSH" uname -a`. Connect interactively once to establish trust. |
 | QNX compiler missing | Set `QNX_SDP` or source `qnxsdp-env.sh`. Verify `QNX_HOST` and `QNX_TARGET` in that shell. |
 | CPU affinity fails | Check `pidin syspage=cpuinfo` on the guest and provision at least two vCPUs. |
-| Tracing fails | Check for the instrumented kernel, `tracelogger`, and permission to start it. Use the archived markers and excerpts to continue. |
+| Tracing fails | Check for the instrumented kernel and permission to run `sudo -n tracelogger`. Use the archived markers and excerpts to continue. |
 | Controller connection times out | Check the printed PID and channel ID, open both terminals before starting the service, and launch a fresh service. |
 | Run has no misses | Compare completion distributions and trace order. Treat the miss count as a measurement specific to the run. |
 

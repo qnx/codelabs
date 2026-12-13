@@ -133,6 +133,8 @@ Q 'uname -a; apk info -v | grep ^qnx-base-'
 
 > **QNX note.** A non-login ssh session on QNX only has `/proc/boot:/system/bin` in `PATH`. `/proc/boot` is the boot image (IFS), a read-only filesystem in RAM. `build-env.sh` adds `/usr/bin`, where the packages installed by apk live.
 
+> **QNX note: sudo.** On the Quick Start image, qnxuser's `sudo` needs no password: qnxuser is in the `abuild` group, and the image's `/etc/sudoers.d/01-abuild` gives that group `NOPASSWD: ALL`. So plain `sudo` works over ssh, with no terminal, in this codelab and in its scripts.
+
 ## Port lxml and build the SDC dependency chain
 Duration: 30:00
 
@@ -203,7 +205,7 @@ Duration: 10:00
 Build the real-time core natively on QNX, then start it. `run-qnx.sh start` hands both processes to QNX's **System Launch and Monitor** (SLM), which starts the core, waits for its channel, then starts the gateway:
 
 ```bash
-Q 'echo qnxuser | sudo -S apk add -q qnx-libslog2-dev'
+Q 'sudo apk add -q qnx-libslog2-dev'
 Q 'cd ~/work/demo/bedside && clang++ -O2 -std=c++17 -o rtcore rtcore.cpp -lslog2 && sh run-qnx.sh start --tachy-at 20 --tachy-for 40'
 _src/venv-consumer/bin/python demo/bedside/consumer_ws.py
 ```
@@ -225,7 +227,7 @@ Then read `demo/bedside/qnxsdc.slm.xml`. Each `<SLM:component>` is one process:
 
 `Q 'sh ~/work/demo/bedside/run-qnx.sh status'` lists both components as `ACTIVE` with their pids.
 
-> **QNX note: SLM and sudo.** `run-qnx.sh` runs its own `slm` (`-n /dev/slm-qnxsdc`) next to the system's, through `sudo -n`. Both components still run as `qnxuser` (`<SLM:user>`). On our guest, qnxuser's sudo needs no password (the `abuild` group's rule). If yours asks for one, `run-qnx.sh` says so and falls back to `supervise.py`, a small Python supervisor that does the same job, but without `/dev/bedside` (nobody gives rtcore the ability); `SUPERVISOR=python` picks it on purpose.
+> **QNX note: SLM and sudo.** `run-qnx.sh` runs its own `slm` (`-n /dev/slm-qnxsdc`) next to the system's, through `sudo -n`. Both components still run as `qnxuser` (`<SLM:user>`). On the Quick Start image, qnxuser's sudo needs no password (the `abuild` group's rule above). If yours asks for one, `run-qnx.sh` says so and falls back to `supervise.py`, a small Python supervisor that does the same job, but without `/dev/bedside` (nobody gives rtcore the ability); `SUPERVISOR=python` picks it on purpose.
 
 > **QNX note: priority inheritance.** Run `Q 'pidin -P rtcore'` a few times. The thread is usually at `30f` (FIFO, 30), but sometimes at `10f`. While a server thread handles a message, QNX runs it at the sender's priority, so the low-priority gateway can't borrow the core's high priority. The next timer pulse, sent at 30, raises it back.
 

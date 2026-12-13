@@ -1,9 +1,9 @@
 id: priority-leash
 title: Dropping Root Isn't Enough: Keep an Untrusted Process Below Your Real-Time Loop
 summary: An unprivileged QNX 8.0 process can still raise itself above a priority-50 control loop. Cap it with procnto -P, then keep your own loop's priority with _NTO_CHF_FIXED_PRIORITY.
-categories: Real-Time & Security
+categories: Real-Time, Security
 tags: intermediate
-platforms: VirtualBox
+platforms: VirtualBox, QEMU
 published: 2026-12-12
 featured: false
 status: published
@@ -43,7 +43,6 @@ The pattern comes from [GridGuard](https://github.com/bep23020002-collab/gridgua
 - A QNX 8.0 x86_64 virtual machine built with `mkqnximage` (VirtualBox or QEMU), reachable over `ssh` as `root`
 - Basic C and POSIX threads
 
----
 
 ## Set up
 Duration: 4:00
@@ -78,7 +77,6 @@ ssh root@<qnx-ip> uname -a
 >
 > On Windows, if `ssh` or `scp` reports `Corrupted MAC on input`, add `-c aes128-ctr -o MACs=hmac-sha2-256` to the command.
 
----
 
 ## Build the two programs
 Duration: 3:00
@@ -120,13 +118,12 @@ setuid(uid);
 
 /* 2. deny every ability, as root and as non-root, and lock that choice */
 procmgr_ability(0,
-    PROCMGR_ADN_ROOT    | PROCMGR_AOP_DENY | PROCMGR_AOP_LOCK | PROCMGR_AID_EOL,
-    PROCMGR_ADN_NONROOT | PROCMGR_AOP_DENY | PROCMGR_AOP_LOCK | PROCMGR_AID_EOL);
+    PROCMGR_ADN_ROOT | PROCMGR_ADN_NONROOT |
+    PROCMGR_AOP_DENY | PROCMGR_AOP_LOCK | PROCMGR_AID_EOL);
 ```
 
-`PROCMGR_AID_EOL` with `PROCMGR_AOP_DENY` applies the operation to every ability. `PROCMGR_AOP_LOCK` stops the process from changing the setting later. After this, the process cannot get root back, spawn privileged programs, map physical memory or attach to the path space.
+`PROCMGR_AID_EOL` ends the list, and the flags ORed into it apply to every ability not listed. Put **both** domain flags in that one entry: an entry after an EOL entry is never processed. `PROCMGR_AOP_LOCK` stops the process from changing the setting later. After this the process is refused the abilities that root normally has, such as `setuid(0)`, mapping physical memory or attaching to the path space.
 
----
 
 ## The trap: a locked-down process can still outrank you
 Duration: 6:00
@@ -138,7 +135,7 @@ ssh root@<qnx-ip>
 /tmp/pulseloop &
 ```
 
-Expected output:
+Output on our QNX 8.0 VM, default image:
 
 ```text
 pulseloop: loop thread created at priority 50 (_NTO_CHF_FIXED_PRIORITY channel), now uid 520, all abilities denied+locked
@@ -151,7 +148,7 @@ The loop runs at 50. Now run the untrusted program. It drops to uid 521 and lock
 /tmp/untrusted
 ```
 
-On a default image (no `-P` option), expect the following. This output is what `untrusted.c` prints in that case; the author verified the capped-image runs later in this codelab on QNX 8.0, and saw the same "63 allowed" behaviour on a default image with GridGuard's advisor, but did not re-run these two programs on a default image:
+Output on our QNX 8.0 VM, default image (no `-P` option):
 
 ```text
 untrusted: running as uid 521, all abilities denied+locked
@@ -167,6 +164,8 @@ The program cannot become root again, as intended. But it can put itself at `SCH
 
 On QNX, priorities from 1 to 63 are the **unprivileged range** by default. A thread needs the `PROCMGR_AID_PRIORITY` ability only for priorities **above** that range. Denying all abilities therefore blocks 64 to 255, but not 1 to 63. See [procmgr_ability()](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/p/procmgr_ability.html) and [procnto](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.utilities/topic/p/procnto.html).
 
+This is not the priority lowering through messages that other guides cover: nothing here sends a message. A process that has dropped root and locked every ability simply calls `pthread_setschedparam()` with 63, and the kernel allows it because 1 to 63 is the unprivileged range. The canonical fix is a boot-time one, `procnto -P`, shown next.
+
 > aside negative
 >
 > Locking abilities is still necessary. It is not sufficient if your critical threads run inside 1 to 63, which is where most real-time code runs.
@@ -177,12 +176,11 @@ Stop the loop before you continue:
 slay pulseloop
 ```
 
----
 
 ## Fix 1: cap unprivileged priorities with procnto -P
 Duration: 7:00
 
-`procnto -P <priority>` sets the limit for unprivileged threads. With `-P 20`, a process without `PROCMGR_AID_PRIORITY` can only use priorities below 20. Your control loop at 50 is then out of reach.
+`procnto -P <priority>` sets the limit for unprivileged threads. In our runs `-P 20` gave a highest unprivileged priority of 19, so read `-P n` as "unprivileged threads get 1 to n-1" (the default leaves them 1 to 63). Pick `n` at or below your lowest critical priority. Your control loop at 50 is then out of reach.
 
 The cap is a `procnto` option, so it goes into the boot image. With `mkqnximage`, put it in an options file:
 
@@ -200,7 +198,7 @@ cp /path/to/codelab/options.leash local/snippets/
 mkqnximage --type=vbox --arch=x86_64 --build
 ```
 
-Restart the VM so it boots the new image (`--run` starts it again). Then check that `procnto` got the option. `procnto` is process 1:
+Shut the VM down (`shutdown` in the VM shell), then start it with `mkqnximage --run` so it boots the new image. Then check that `procnto` got the option. `procnto` is process 1:
 
 ```bash
 ssh root@<qnx-ip> pidin -p 1 arg
@@ -232,9 +230,8 @@ untrusted: running as uid 521, all abilities denied+locked
 RESULT: PASS - cannot become root, cannot outrank the loop
 ```
 
-Root processes are not affected by the cap: as root, a program that needs priority 50 can still set it. Only processes without `PROCMGR_AID_PRIORITY` are limited, and that includes your own service once it drops root. The next step shows why that matters.
+Threads that hold `PROCMGR_AID_PRIORITY` (root, by default) are not affected by the cap: as root, a program that needs priority 50 can still set it. Only processes without `PROCMGR_AID_PRIORITY` are limited, and that includes your own service once it drops root. The next step shows why that matters.
 
----
 
 ## Pitfall 2: your own loop gets clamped too
 Duration: 5:00
@@ -246,7 +243,7 @@ SIGEV_PULSE_INIT(&ev, coid, 50, PULSE_CODE_TICK, 0);
 timer_create(CLOCK_MONOTONIC, &ev, &tid);
 ```
 
-After `pulseloop` drops root, it is an unprivileged process, so the priority of its pulses is limited by the cap. The loop thread takes that lower priority with every tick.
+After `pulseloop` drops root, it is an unprivileged process. We observed that its pulses then arrive at the capped priority (19), although the timer was created while it was root, and the loop thread takes that lower priority with every tick.
 
 Try it with `-n`, which makes `pulseloop` use a plain channel:
 
@@ -274,9 +271,8 @@ slay pulseloop
  1024028   2 tmp/pulseloop                 19f RECEIVE        1
 ```
 
-Without the cap (the previous section) the same program kept 50. The problem only appears after Fix 1, which makes it easy to miss.
+On the default image (no cap), `/tmp/pulseloop -n` kept 50 (`50f` in `pidin`): the problem only appears after Fix 1, which makes it easy to miss.
 
----
 
 ## Fix 2: _NTO_CHF_FIXED_PRIORITY
 Duration: 3:00
@@ -321,11 +317,14 @@ slay pulseloop
 
 See [ChannelCreate()](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/c/channelcreate.html) for the flag.
 
+> aside positive
+>
+> In production also add `_NTO_CHF_PRIVATE`, `ChannelCreate(_NTO_CHF_FIXED_PRIORITY | _NTO_CHF_PRIVATE)`, so that no other process can connect to the loop's channel and inject fake ticks. The other way out is to keep `PROCMGR_AID_PRIORITY` for the loop's process, limited with a subrange, instead of denying it. That also works, but it leaves a privilege in the process; `_NTO_CHF_FIXED_PRIORITY` needs none.
+
 > aside negative
 >
 > Use `_NTO_CHF_FIXED_PRIORITY` only on channels where you want this. On a channel that serves clients, the normal behaviour is usually what you want: the server thread works at the priority of the client it is serving.
 
----
 
 ## Bonus: untrusted clients in a resource manager
 Duration: 5:00
@@ -370,16 +369,15 @@ static int io_close_ocb(resmgr_context_t *ctp, void *reserved, RESMGR_OCB_T *ocb
 {
     if (ocb == advisor_ocb) {
         advisor_ocb = NULL;                /* stop using its advice */
-        slog2f(log, 0, SLOG2_WARNING,
+        slog2f(slog_buf, 0, SLOG2_WARNING,
                "advisor lost - protection continues on fixed limits only");
     }
     return iofunc_close_ocb_default(ctp, reserved, ocb);
 }
 ```
 
-Register it with `io_funcs.close_ocb = io_close_ocb;` after `iofunc_func_init()`.
+Register it with `io_funcs.close_ocb = io_close_ocb;` after `iofunc_func_init()`. `advisor_ocb` is set when the advisor connects: in your `io_open` handler, ask `iofunc_client_info_ext()` for the caller's euid and, if it is the advisor's uid, remember that OCB. `control_uid` in `check_control()` is a configuration value; GridGuard takes it from its `-C` option.
 
----
 
 ## Summary
 Duration: 2:00
@@ -400,4 +398,6 @@ Keep `untrusted` as a test. Run it on every new image: it prints `PASS` only whe
 - [procmgr_ability()](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/p/procmgr_ability.html)
 - [ChannelCreate()](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/c/channelcreate.html)
 - [iofunc_client_info_ext()](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/i/iofunc_client_info_ext.html)
+- Related codelabs in this repository: PR #141 (locking down an untrusted AI process with abilities and secpol) and PR #114 (a full 1 kHz safety loop next to an untrusted AI)
+- [Get a non-commercial QNX licence](https://github.com/qnx/codelabs/tree/main/markdown/get-non-commercial-qnx-license) (the repository's own setup codelab)
 - [GridGuard source](https://github.com/bep23020002-collab/gridguard-qnx): `src/sampler.c`, `src/gridguardd.c` (`check_control()`), `tools/ggai.c`, `image/options.gridguard`

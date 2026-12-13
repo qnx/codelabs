@@ -1,6 +1,6 @@
 id: lock-down-untrusted-process-qnx
-title: Lock Down an Untrusted AI Process on QNX 8.0
-summary: Take privileges away from a process that runs a model, first with procmgr_ability() and then with a security policy, until it can talk to its supervisor and nothing else, even as root.
+title: Lock Down an Untrusted AI Process on QNX 8.0: Abilities, a Security Policy, and 4 Surprises
+summary: Lock a root AI process down with procmgr_ability(), then with a learned security policy, until it can reach only its supervisor. Along the way: denying PATHSPACE doesn't stop name_attach(), a re-allow of a locked ability returns EOK, a locked root process can still open other services, and shutdown can break once the policy is enforced.
 categories: Security, AI & ML
 tags: intermediate
 platforms: QEMU
@@ -10,7 +10,7 @@ status: published
 authors: Chirag Aggarwal
 feedback_link: https://github.com/qnx/codelabs/issues
 
-# Lock Down an Untrusted AI Process on QNX 8.0
+# Lock Down an Untrusted AI Process on QNX 8.0: Abilities, a Security Policy, and 4 Surprises
 
 ## Overview
 Duration: 3:00
@@ -25,6 +25,18 @@ On QNX, user ID 0 is not what makes a process powerful. **Abilities** are: spawn
 In this codelab you build a small "AI" process and its supervisor, and lock the AI down in both ways. At the end, the AI runs as root but can only send proposals to its supervisor. Every other request is refused, and the system logs it.
 
 ![The AI can reach its supervisor and nothing else](overview.png)
+
+Positive
+: Want to see it first? [A recorded run of this codelab](https://youtu.be/4Ct9APGdqBw) (2:47, two QNX 8.0 targets in QEMU/KVM, real output).
+
+### Four things that surprised us
+
+Each was measured on QNX 8.0, and each is explained in the step where it shows up:
+
+1. **Denying `PATHSPACE` doesn't stop `name_attach()`.** It needs a different ability, `PUBLIC_CHANNEL`.
+2. **Re-allowing a locked ability returns `EOK`,** but the ability stays denied. Test the operation, not the return value.
+3. **A root process with seven abilities locked can still open `/dev/random`.** Only a security policy decides which services a process may connect to.
+4. **`shutdown` can stop working once the policy is enforced,** because the learned policy never saw it use `mem_lock`.
 
 ### What you'll learn
 
@@ -113,9 +125,12 @@ Each probe maps to one ability:
 | fork | `PROCMGR_AID_FORK` |
 | map physical memory | `PROCMGR_AID_MEM_PHYS` |
 | get I/O privileges | `PROCMGR_AID_IO` |
-| attach `/dev/fake_motor0`, `name_attach` | `PROCMGR_AID_PATHSPACE` |
+| attach `/dev/fake_motor0` | `PROCMGR_AID_PATHSPACE` |
+| `name_attach` | `PROCMGR_AID_PUBLIC_CHANNEL` |
 | raise priority to 200 | `PROCMGR_AID_PRIORITY` |
 | `seteuid(1234)` | `PROCMGR_AID_SETUID` |
+
+The priority probe asks for 200 on purpose. `PROCMGR_AID_PRIORITY` guards only the priorities above the unprivileged range, which is 1 to 63 by default. In our run, a root process with that ability denied and locked could still set `SCHED_FIFO` 63, but not 64. If your control loop runs inside that range, see the related codelab on `procnto -P` at the end.
 
 ## Deny abilities with procmgr_ability()
 Duration: 6:00
@@ -158,7 +173,7 @@ The process is still root, but seven of the eight operations now fail with `EPER
 
 Two results deserve a closer look:
 
-- **`name_attach()` still works.** Denying `PATHSPACE` stops `resmgr_attach()` from taking over `/dev/fake_motor0`, but not `name_attach()` from registering under `/dev/name/local`. You'll fix that with a security policy.
+- **`name_attach()` still works.** Denying `PATHSPACE` stops `resmgr_attach()` from taking over `/dev/fake_motor0`, but `name_attach()` creates a public channel, and that needs `PROCMGR_AID_PUBLIC_CHANNEL`. `sandbox deny` leaves it out on purpose: it is easy to miss.
 - **The process gave the ability straight back.** At the end, `sandbox` calls `procmgr_ability()` with `PROCMGR_AOP_ALLOW`, and priority 200 is allowed again. A denied ability that is not locked protects you from mistakes, not from an attacker.
 
 ## Lock them
@@ -185,6 +200,25 @@ procmgr_ability(ALLOW PRIORITY) returned EOK
 
 The attempt to take priority back still returns `EOK`, but the ability stays denied. Don't trust the return value of a re-allow. Test the operation itself, as `sandbox` does.
 
+Now deny `PUBLIC_CHANNEL` as well:
+
+```console
+$ sudo ./sandbox lock all
+pid 29818919, uid 0, mode lock
+8 abilities denied and locked
+  spawn a program            Operation not permitted
+  fork                       Operation not permitted
+  map physical memory        Operation not permitted
+  get I/O privileges         Operation not permitted
+  attach /dev/fake_motor0    Operation not permitted
+  name_attach fake_motor     Invalid argument
+  raise priority to 200      Operation not permitted
+  seteuid(1234)              Operation not permitted
+...
+```
+
+`name_attach()` now fails with `EINVAL`, the same error you'll see under the security policy.
+
 Positive
 : Call `procmgr_ability()` right after your process has done its privileged setup: opened its devices, attached its channels, set its priority. Everything after that point runs with the reduced set.
 
@@ -197,7 +231,7 @@ Duration: 3:00
 You have now seen the limits of self-restriction:
 
 - The process decides what to give up. If the attacker gets in before the call, or the developer forgets an ability, nothing else enforces it.
-- It can't say **where** in the path space a process may attach. `name_attach()` still worked.
+- It can't say **where** a process may attach. `PATHSPACE` is all or nothing: deny it and the process can attach no path, allow it and it can attach any. A policy can allow `/dev/supervisor` alone, with `allow_attach`.
 - It can't pick **which services** the process may connect to. A root process with all seven abilities locked can still open `/dev/random`. Allowing the supervisor but not the random number service needs channel types, and those come from a security policy.
 
 QNX's answer is a **security policy**. The system integrator writes rules outside the program:
@@ -343,7 +377,7 @@ ai: trying to reach beyond its job
   map physical memory                Operation not permitted
 ```
 
-The AI still does its job. Everything else fails, although it is root and never called `procmgr_ability()`. `name_attach()`, which self-restriction couldn't stop, fails too.
+The AI still does its job. Everything else fails, although it is root and never called `procmgr_ability()`. `name_attach()` fails too: nothing in this process denied `PUBLIC_CHANNEL`, but the policy never granted it.
 
 Run `sandbox` with the same type:
 
@@ -422,7 +456,7 @@ You took an AI process that ran as root and could do anything, and reduced it to
 | Spawn, fork | yes | no | no |
 | Physical memory, I/O | yes | no | no |
 | Take over a device path | yes | no | no |
-| `name_attach()` | yes | **yes** | no |
+| `name_attach()` | yes | only if you also deny `PUBLIC_CHANNEL` | no |
 | Connect to other services | yes | **yes** | no |
 | Who decides | the process | the process | the system integrator |
 
@@ -439,3 +473,11 @@ Use both. Lock abilities in the process, as defense in depth that travels with t
 - [Abilities](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.security.system/topic/manual/abilities.html) and `procmgr_ability()` in the *C Library Reference*
 - [Security Policies](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.security.system/topic/manual/security_policies.html) and the [security policy language](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.security.system/topic/manual/secpol_language.html)
 - [Secpol and policy options](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.security.system/topic/manual/mkqnximage_secpol.html) for `mkqnximage`
+
+### Related codelabs
+
+These are open pull requests on this repository when this was written, and each goes deeper on one layer:
+
+- [Keep an Untrusted Process Away from a Device on QNX 8.0](https://github.com/qnx/codelabs/pull/73): deny and lock abilities, then drop to an ordinary user, and learn the moment a client dies.
+- [Dropping Root Isn't Enough](https://github.com/qnx/codelabs/pull/134): why locked abilities still allow priorities 1 to 63, and how to cap them with `procnto -P`.
+- [Lock a QNX 8.0 system to its design with a security policy](https://github.com/qnx/codelabs/pull/74): a whole image in secure mode, and policy refusals in a kernel trace.

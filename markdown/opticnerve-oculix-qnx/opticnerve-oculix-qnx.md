@@ -244,6 +244,10 @@ Duration: 6:00
 
     `boot` shows the startup lines and whether a launcher panel is running. `status` shows the agent's version, process ID, display and clients.
 
+> aside negative
+>
+> **If the Pi doesn't come back on the network:** look at the address at the top right of the launcher on the monitor. After one of our restarts over SSH, the Pi came up with an address starting with `169.254`, which means it got none from the router, and plugging the Ethernet cable in again didn't help. Switching its power off for 10 seconds and on again did. We don't know the cause, so restart over SSH only when you can reach the Pi's power supply.
+
 > aside positive
 >
 > **What starts at boot:** the agent, as root because reading the display and injecting input need it, listening on port 5901; and the launcher panel, full screen, with a tile for each app of the image's launcher plus the demo panel (and the power panel, when you install it in **Going further: let the Pi 5 run at up to 2400 MHz**). A click on a tile, from the Pi's mouse, a viewer or a test, starts that app. Everything lives in `/data/opticnerve/`. The two lines in the startup script are the only change outside it, and `python host/tools/opticnerve_deploy.py boot off` takes them out again.
@@ -471,7 +475,7 @@ Two power panels show it: one on the Pi's screen, one on your laptop. Each can h
     ssh -t qnxuser@$ON_HOST sudo shutdown
     ```
 
-    `sudo` asks for qnxuser's password first; nothing happens until you type it. The Pi is back in about 20 seconds.
+    `sudo` asks for qnxuser's password first; nothing happens until you type it. The Pi is back in about 20 seconds. If it doesn't come back on the network, switch its power off for 10 seconds and on again.
 
     The manager starts with the levels 2400, 2200, 2000, 1800 and 1500 MHz, about two minutes after the Pi boots, and on purpose. For its first 60 seconds the Pi's firmware runs its own boost from boot (`initial_turbo=60` in the image's boot configuration), and that ends early when something sets a clock rate. What a clock request does during that time hasn't been measured, so the start at boot waits 120 seconds, twice the firmware's 60, before the manager makes its first clock request. If you start it by hand with `dvfsmgr.sh start`, wait those two minutes after boot as well. The wait runs in the background, so the agent and the launcher start as quickly as before. Then check it:
 

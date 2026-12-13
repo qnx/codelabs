@@ -1,6 +1,6 @@
 id: safety-ai-and-llm-on-one-qnx-computer
 title: A Safety AI and an LLM on One QNX Computer
-summary: Sign a perception model, serve it from a QNX resource manager next to an LLM, stop late requests at kernel-enforced deadlines, lock the service down with secpol and abilities, then crash it and read its black box.
+summary: Sign a perception model, serve it from a QNX resource manager next to an LLM, stop late requests at kernel-enforced deadlines, lock the service down with secpol and abilities, crash and freeze it and read its black box, then ship a model that says what it was trained on.
 categories: AI & ML, Security
 tags: intermediate
 platforms: QEMU, Ubuntu
@@ -36,7 +36,9 @@ lock the service down with QNX security policy permissions.
 - how per-operation permissions keep apps away from model installation;
 - how the service survives its own crash without your app noticing more
   than a few milliseconds, and how its black box tells you why it died;
-- how QNX abilities keep an infotainment app away from the safety model.
+- how QNX abilities keep an infotainment app away from the safety model;
+- how a package says what its model was trained on, and how the service
+  flags, or refuses, an input outside it.
 
 ### What you'll need
 
@@ -49,12 +51,15 @@ lock the service down with QNX security policy permissions.
 
 ### Where the output comes from
 
-The service is [score-aip](https://github.com/DhairyaPatel-Devloper/score-aip-qnx), an open-source implementation of the
+The service is [score-aip](https://github.com/DhairyaPatel-Devloper/score-aip-qnx),
+an open-source implementation of the
 [Eclipse S-CORE AI Platform](https://eclipse-score.github.io/score/main/features/ai_platform/)
-on QNX OS 8.0. The output in each step was captured on its Linux development
+on QNX OS 8.0. The output in each step comes from its Linux development
 build, which runs the same code behind the same API, so anyone can follow
-along. The **QNX** notes say what is different on QNX, and the next page shows
-how to run everything on QNX 8.0 in QEMU.
+along. The project's CI runs every command of this codelab exactly as
+written and checks every output shown against a real run; times, pids and
+hashes differ from run to run. The **QNX** notes say what is different on
+QNX, and the next page shows how to run everything on QNX 8.0 in QEMU.
 
 ## Run It on QNX 8.0 (Optional)
 Duration: 2:00
@@ -157,17 +162,21 @@ Duration: 3:00
 export SCOREAI_SOCKET=/tmp/codelab/sock
 build/linux/score-aip -L $SCOREAI_SOCKET -S /tmp/codelab/store \
     -K /tmp/codelab/trust -c /tmp/codelab/deploy.conf &
+build/linux/scoreai wait          # until the service answers
 build/linux/scoreai pkg install /tmp/codelab/pkgs/my-perception-1.0.0
 ```
 
 ```
+score-aip 0.6.3 is up (pid 31866) after 5.3 ms
 installed my-perception 1.0.0 (registered, verified, approved, active)
 ```
 
-`install` runs the four S-CORE lifecycle steps: **register** copies the package
-into the service's store, **verify** checks the signature and every hash,
-**approve** marks the version last-known-good, and **activate** makes it the
-version that `load` returns.
+The service prints a few lines of its own as it starts; they are left out
+here. `scoreai wait` returns as soon as the service answers, so the next
+command never races its start-up. `install` runs the four S-CORE lifecycle
+steps: **register** copies the package into the service's store, **verify**
+checks the signature and every hash, **approve** marks the version
+last-known-good, and **activate** makes it the version that `load` returns.
 
 > **QNX:** the service is a resource manager:
 > `score-aip -S /data/scoreai/store -K /data/scoreai/trust -c deploy.conf &`
@@ -303,6 +312,7 @@ without that group:
 ```sh
 SECPOL_scoreai_invoke_GID=4242 build/linux/score-aip -L /tmp/codelab/sock2 \
     -S /tmp/codelab/store -K /tmp/codelab/trust -c /tmp/codelab/deploy.conf &
+SCOREAI_SOCKET=/tmp/codelab/sock2 build/linux/scoreai wait > /dev/null
 SCOREAI_SOCKET=/tmp/codelab/sock2 ./brake my-perception 40 25
 SCOREAI_SOCKET=/tmp/codelab/sock2 build/linux/scoreai status | grep -i "access\|denied"
 ```
@@ -359,27 +369,35 @@ scripts/linux_demo.sh web           # then open http://localhost:8080
 > `SCHED_SPORADIC`: priority 10 until its 20 ms per 100 ms budget is spent,
 > then priority 2, whatever the LLM is asked to do.
 
-## Crash the service
-Duration: 3:00
+## Crash the service, then freeze it
+Duration: 4:00
 
-A crash of the AI service must not take the safety function with it.
-Restart the service under its supervisor (`-W`), install the shipped
-perception model, and let `demo_restart` kill the service with SIGKILL while
-it calls the model 200 times a second:
+A crash of the AI service must not take the safety function with it, and
+neither must a hang. Restart the service under its supervisor (`-W`),
+install the shipped perception model, and let `demo_restart` kill the
+service with SIGKILL while it calls the model 200 times a second, then
+freeze the new one with SIGSTOP:
 
 ```sh
-kill %1                         # the service you started earlier
+kill %1; wait %1                # stop the first service you started, and let it exit
+export SCOREAI_POSTMORTEM_DIR=/tmp/codelab      # crash reports go here, not to /tmp
 build/linux/score-aip -W -L $SCOREAI_SOCKET -S /tmp/codelab/store \
     -K /tmp/codelab/trust -c /tmp/codelab/deploy.conf &
+build/linux/scoreai wait > /dev/null
 build/linux/scoreai pkg install models/packages/perception-1.0.0
 build/linux/demo_restart
 ```
 
 ```
-perception 1.0.0 answering from service pid 4888: 40/40 ok
+perception 1.0.0 answering from service pid 31935: 40/40 ok
+planner requests running back to back when the service is killed
 killed the service with SIGKILL
-back after 5.9 ms: 1 call failed fast with "service unavailable (restarting?); the next call reconnects", 0 timed out, 0 other errors (0 answered by the old service before it died)
-new service pid 4898, restarts 1, this connection reconnected 1 time
+back after 6.2 ms: 1 call failed fast with "service unavailable (restarting?); the next call reconnects", 0 timed out, 0 other errors (0 answered by the old service before it died)
+new service pid 31949, restarts 1, this connection reconnected 1 time
+black box: pid 31935 (v0.6.3) died after 0.3 s, killed by signal 9; in flight: planner for pid 31943; last event 12.7 ms before this start
+froze the service (pid 31949) with SIGSTOP
+back after 507.1 ms: 0 calls timed out against the frozen service, 1 failed fast once it was killed, 0 other errors; new service pid 31954
+black box: pid 31949 (v0.6.3) died after 0.2 s, hung, no heartbeat for 509 ms; ...
 ...
 demo_restart: PASS (0 failed checks)
 ```
@@ -390,46 +408,71 @@ loop can apply its fail-safe on that very tick instead of waiting. On the
 next call it reopened the service and loaded the session again from the
 verified store; the session handle the program held stayed valid.
 
+A frozen service is harder to notice: it does not die, so nothing tells
+the supervisor. The service beats into a small shared object every 50 ms;
+when the beat is 500 ms old, the supervisor kills the frozen process and
+starts another, and the same session answers again.
+
 > **QNX:** when a resource manager dies, the kernel removes its pathname
 > and fails its clients' pending messages with `ESRCH` at once, so nothing
 > waits for a timeout. In the QNX shell, `scoreai crash` does the same kill
 > by hand while the drive demo runs, and the dashboard reports how fast the
-> service was back.
+> service was back; `scoreai freeze` does the SIGSTOP.
 
 ## Ask the black box what happened
 Duration: 3:00
 
-The new service knows why the old one is gone. While it ran, the old
-service wrote every request it started and finished into a small ring in
-shared memory, and shared memory outlives a process. The new service found
-the ring at start-up, saw that its writer had died without shutting down,
-and wrote a report:
+The new services know why the old ones are gone. While it ran, each service
+wrote every request it started and finished into a small ring in shared
+memory, and shared memory outlives a process. Each new service found the
+ring at start-up, saw that its writer had gone without shutting down, and
+wrote a report into `$SCOREAI_POSTMORTEM_DIR` (`/tmp` if it is not set):
 
 ```sh
 build/linux/scoreai status | grep "Last crash"
-build/linux/scoreai blackbox | head -4
-cat /tmp/scoreai-postmortem-4305.txt     # use the old pid from the last step
+head -2 $(ls -tr /tmp/codelab/scoreai-postmortem-*.txt)     # every report, oldest first
 ```
 
 ```
-Last crash:   pid 4305 (v0.3.0) died after 3.3 s, killed by signal 9; in flight: planner for pid 4314; last event 15.3 ms before this start
-black box /scoreai-bb_tmp_codelab_sock: score-aip 0.3.0, pid 4321, running
+Last crash:   pid 31949 (v0.6.3) died after 0.2 s, hung, no heartbeat for 509 ms; ...
+==> /tmp/codelab/scoreai-postmortem-31935.txt <==
+score-aip black box of pid 31935 (v0.6.3), up 0.273 s, killed by signal 9
+pid 31935 (v0.6.3) died after 0.3 s, killed by signal 9; in flight: planner for pid 31943; last event 12.7 ms before this start
+
+==> /tmp/codelab/scoreai-postmortem-31949.txt <==
+score-aip black box of pid 31949 (v0.6.3), up 0.204 s, hung, no heartbeat for 509 ms
+pid 31949 (v0.6.3) died after 0.2 s, hung, no heartbeat for 509 ms; ...; last event 507.6 ms before this start
+```
+
+`status` reports the last restart: the freeze, caught by the missing
+heartbeat. Where this page shows `...`, your run says either "nothing in
+flight" or which request the service was working on when SIGSTOP froze it;
+that depends on the instant the signal landed. `status` keeps as many
+whole words of a long report as its line holds; the file has all of it. "Killed by signal 9" and "hung" come from the supervisor, which
+saw why the old service went and told the new one. The SIGKILL's report
+names the request that was cut off: `demo_restart` kept planner requests
+running on a second connection, and the report ends with a `start` that
+has no `end`. The ring of the service running now is in `scoreai
+blackbox`; after a crash, and before anything restarts the service, it
+shows the dead one's:
+
+```sh
+tail -n 3 $(grep -l "signal 9" /tmp/codelab/scoreai-postmortem-*.txt)   # how the crash's report ends
+build/linux/scoreai blackbox | head -4                         # the ring of the service running now
+```
+
+```
+  -20.209 ms  start   planner           pid 31943    session 2     qm  prio 0
+   -0.125 ms  end     planner           pid 31943    session 2     qm  ok  20080 us
+   -0.000 ms  start   planner           pid 31943    session 2     qm  prio 0
+black box /scoreai-bb_tmp_codelab_sock: score-aip 0.6.3, pid 31954, running
         ms  EVENT   MODEL             PID      SESSION  DOMAIN  DETAIL
-  -158.007  start   perception        4314     1        safety  prio 0
-...
-score-aip black box of pid 4305 (v0.3.0), up 3.284 s, killed by signal 9
-...
-  -18.976 ms  start   planner           pid 4314     session 2     qm  prio 0
-   -0.096 ms  end     planner           pid 4314     session 2     qm  ok  18877 us
-   -0.000 ms  start   planner           pid 4314     session 2     qm  prio 0
+    -0.038  load    perception        31943    1        safety  success
+    -0.014  start   perception        31943    1        safety  prio 0
 ```
 
-`demo_restart` kept planner requests running on a second connection, and the
-report names the one that was cut off: a `start` with no `end`. "Killed by
-signal 9" comes from the supervisor, which saw the exit status and passed it
-to the new service. `scoreai blackbox` reads the ring of the service running
-now; after a crash, and before anything restarts the service, it shows the
-dead one's.
+The first service you started left no report: it was stopped with SIGTERM, an
+orderly shutdown, and marked its ring clean on the way out.
 
 > **QNX:** the ring lives in `/dev/shmem/scoreai-bb_dev_score_aip`. Request
 > threads write it without a lock (one atomic add, then the entry's sequence
@@ -449,6 +492,7 @@ group:
 ```sh
 SECPOL_scoreai_safety_GID=4242 build/linux/score-aip -L /tmp/codelab/sock3 \
     -S /tmp/codelab/store -K /tmp/codelab/trust -c /tmp/codelab/deploy.conf &
+SCOREAI_SOCKET=/tmp/codelab/sock3 build/linux/scoreai wait > /dev/null
 SCOREAI_SOCKET=/tmp/codelab/sock3 build/linux/scoreai perceive 25 20
 SCOREAI_SOCKET=/tmp/codelab/sock3 build/linux/scoreai plan "SCENE pedestrian 18m ego 42kmh wet"
 SCOREAI_SOCKET=/tmp/codelab/sock3 build/linux/scoreai status | grep -i "safety\|denied"
@@ -477,6 +521,86 @@ The same client may use the LLM but not the brake model.
 > fork, physical memory, I/O, interrupts...) and locks them; `scoreai status`
 > shows `Lockdown: 30 abilities denied and locked after start-up`.
 
+## Tell the platform what your model was trained on
+Duration: 4:00
+
+A model is only right about the kind of input it was trained on. The
+shipped perception model learned from scans at 3 to 35 m/s on roads 4.5 to
+8 m wide. At 45 m/s it still answers, just as confidently, but nothing ever
+tested that answer. A package can carry an **operating-domain monitor**
+fitted to the model's training data: the range of every input, and a small
+autoencoder that scores how unlike the training scans an input is. The
+service checks every request against it before the model runs, and tells
+the caller.
+
+The monitor for the shipped model is
+`models/src/perception-1.0.0/monitor.aipm`
+(`tools/train/fit_monitor.py` fits one from training data). Package your
+model again with it, and read back what it says the model was trained on:
+
+```sh
+python3 tools/aipkg.py build --name my-perception --version 1.2.0 \
+    --runtime "aip-native-mlp>=1.0.0" \
+    --model models/src/perception-1.0.0/perception.aipw \
+    --monitor models/src/perception-1.0.0/monitor.aipm \
+    --input "scan:float32:1,65" --output "scores:float32:1,4" \
+    --rollback-min 1.0.0 --key /tmp/codelab/keys/me.key \
+    --out /tmp/codelab/pkgs/my-perception-1.2.0
+python3 tools/aipkg.py domain /tmp/codelab/pkgs/my-perception-1.2.0
+```
+
+```
+built /tmp/codelab/pkgs/my-perception-1.2.0: my-perception 1.2.0 (sha256:ee79dde48a36...)
+my-perception 1.2.0: trained domain (monitor/domain.aipm, 43536 bytes)
+  range[0..63]     m     0.03 .. 101.03 (upper bound per element 16.64 to 101.03), 0 = no reading
+  ego_speed        m/s   2.92 .. 35.08
+  novelty threshold 1.2043 (autoencoder 65-64-16-64-65)
+```
+
+The monitor is a file of the package like the model: listed in the
+manifest with its hash, so the signature covers it too. Install it, and
+ask the same question at 90 and at 162 km/h:
+
+```sh
+build/linux/scoreai pkg install /tmp/codelab/pkgs/my-perception-1.2.0
+./brake my-perception 40 25
+./brake my-perception 40 45      # 162 km/h: faster than anything in training
+build/linux/scoreai perceive -m my-perception -s 40 45
+build/linux/scoreai models | grep -A1 "^my-perception"
+build/linux/scoreai blackbox | grep " domain "
+```
+
+```
+installed my-perception 1.2.0 (registered, verified, approved, active)
+my-perception 1.2.0 (safety domain): BRAKE in 0.054 ms
+  inside what the model was trained on
+my-perception 1.2.0 (safety domain): BRAKE in 0.077 ms
+  outside what the model was trained on: ego_speed 45.00 m/s above the trained 35.08
+my-perception 1.2.0: refused, input outside the model's trained domain: ego_speed 45.00 m/s above the trained 35.08
+my-perception  1.2.0      aip-native-mlp 1.0.0   safety    0        3       0       0       0     0.014     0.014     0.018     0.00     0     0
+  domain monitor (flags): checked 3, outside bounds 2, novel 0, refused 1; latest: ego_speed 45.00 m/s above the trained 35.08
+    -1.471  domain  my-perception     4591     3        safety  outside the trained domain (bounds)
+    -0.000  domain  my-perception     4594     4        safety  outside the trained domain (bounds)
+```
+
+`brake` did not change: the service checked the scan and returned the
+verdict with every answer. At 45 m/s the model still said BRAKE, and it is
+probably right, but now the caller knows that no test stands behind it.
+`perceive -s` asks the service to refuse such an input instead
+(`SCOREAI_F_IN_DOMAIN`): the call returns `SCOREAI_EDOMAIN` and the model
+never runs. An integrator can make refusal the rule for every caller of a
+model with `monitor=enforce` in `deploy.conf`. `scoreai models` keeps
+count: three scans checked, two outside the trained bounds, one refused.
+None was novel: the scans at 45 m/s look like ordinary roads, only faster,
+which is why the bounds are checked as well as the autoencoder. The black
+box keeps each time a session's input left the trained domain (and came
+back), so after a crash the post-mortem would show whether the model had
+been answering outside its training.
+
+> **QNX:** for a safety model the check runs in the service thread that
+> received the request, before the model, at the caller's priority; `cat
+> /dev/score/status` shows the same monitor counts.
+
 ## Recap and Next Steps
 Duration: 1:00
 
@@ -484,14 +608,19 @@ You signed a model and installed it through the S-CORE lifecycle, called it
 from C with a deadline the kernel enforces on QNX, saw an LLM stopped at its
 deadline with a partial answer, watched modified packages being refused,
 upgraded and rolled back, restricted who may run models, read what each
-model costs and the priority it ran at, crashed the service without losing
-the session, read its black box, and closed the safety lane to an app that
-may still use the LLM.
+model costs and the priority it ran at, crashed and froze the service
+without losing the session, read its black box, closed the safety lane to
+an app that may still use the LLM, and shipped a model that says what it
+was trained on.
 
 **Next:** read [ARCHITECTURE.md](https://github.com/DhairyaPatel-Devloper/score-aip-qnx/blob/main/docs/ARCHITECTURE.md) for how deferred replies and
 unblock pulses fit together, and train your own perception model with
 `tools/train/train_perception.py` (needs PyTorch).
 
-Clean up: stop the services you started (`jobs`, then `kill %N` for each),
-then `rm -rf /tmp/codelab brake /tmp/scoreai-postmortem-*.txt` and
-`rm -f /dev/shm/scoreai-bb_tmp_codelab_sock*` (the black boxes).
+Clean up: stop the services you started, then remove the codelab's files
+(its crash reports are among them) and the black boxes in shared memory:
+
+```sh
+kill $(jobs -p); wait
+rm -rf /tmp/codelab brake /dev/shm/scoreai-bb_tmp_codelab_sock*
+```

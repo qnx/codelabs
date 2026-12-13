@@ -464,10 +464,11 @@ PASS: heartbeatd PID 2756638 -> 2953248, restarts 0 -> 1, reporterd PID 2756639
 ## Clean up and try the next step
 Duration: 2:00
 
-Stop the private SLM instance. Check that the guest still has its original system SLM and that the lab services are gone.
+Stop the private SLM instance and remove the lab directory. A second run of this lab needs that directory to be gone. Check that the guest still has its original system SLM and that the lab services are gone. Your staging directory keeps its copies.
 
 ```sh
 stop_lab || exit 2
+cd / && rm -r -f /tmp/qnx-slm-lab || exit 2
 printf 'System SLM PID %s still running; lab services stopped\n' "$system_pid"
 ```
 

@@ -19,6 +19,8 @@ Investigate controller deadlines with JSBSim on QNX 8.0. Work through the record
 
 [Launch the interactive browser lab — no QNX installation required](https://anushtikoo.github.io/jsbsim-qnx/codelab.html)
 
+In the browser lab, scrub the recorded flight and compare the two scheduling modes at the same aircraft state. Then magnify the trace markers and inspect the scheduler events that explain their ordering.
+
 ## 0. Can you spot the missed deadline?
 Duration: 2:00
 

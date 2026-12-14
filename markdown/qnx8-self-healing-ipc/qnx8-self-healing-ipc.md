@@ -32,6 +32,7 @@ You'll build a 50 Hz real-time sensor → controller → actuator pipeline on QN
 - How to give a real-time client a hard bound with `SCHED_FIFO`, absolute `clock_nanosleep()` and `TimerTimeout()`
 - How the High Availability Manager (HAM) restarts a crashed server in milliseconds, and why its priority-253 pulses need `_NTO_CHF_FIXED_PRIORITY`
 - How priority-ordered message queues and priority inheritance protect a real-time client, and what priority inversion looks like when you turn inheritance off
+- When a server holds you hostage: unblock pulses and server-monitor: a client that a frozen server holds hostage on an _NTO_CHF_UNBLOCK channel is freed in bounded time, by QNX's server-monitor.
 
 ### What you'll need
 
@@ -52,6 +53,7 @@ You'll build a 50 Hz real-time sensor → controller → actuator pipeline on QN
 | The same flood at prio 20 (above the sensor) | | sensor's messages wait behind the flood: **99** stalled |
 | CPU hog at prio 12, inheritance **on** | priority inheritance | controller runs at 15 over the hog: no stalls |
 | CPU hog at prio 12, inheritance **off** | (priority inversion) | sensor blocked **1.98 s**, despite its 10 ms timeout |
+| Server frozen while it holds the client's message, `_NTO_CHF_UNBLOCK` channel | unblock pulse + `server-monitor` | client held **2007 ms** despite its 50 ms timeout; with `server-monitor` freed in **166 ms** |
 
 ![Diagram: sensor SCHED_FIFO 15, every 20 ms; controller runs at its client's priority; actuator; QNX HAM ham + its guardian; hamwatch times each recovery; chaos IPC flood or CPU hog](diagram-overview-1.png)
 
@@ -64,6 +66,7 @@ You'll build a 50 Hz real-time sensor → controller → actuator pipeline on QN
 | 3. A real-time pipeline with deadlines | `step2-realtime-pipeline/` | 20 min | 10 min |
 | 4. Self-healing with QNX HAM | `step3-ham-recovery/` | 15 min | 10 min |
 | 5. Chaos-testing priority inheritance | `step4-chaos-verification/` | 20 min | 10 min |
+| 6. When a server holds you hostage | `step5-hostage-rescue/` | 15 min | 5 min |
 
 Each `verify.sh` itself takes 10–25 seconds. The rest of the hands-on time is for reading the code.
 
@@ -84,7 +87,8 @@ qnx8-self-healing-ipc-codelab/
 ├── step2-realtime-pipeline/     Module 3   pipeline.h sensor.c controller.c actuator.c
 ├── step3-ham-recovery/          Module 4   hamwatch.c   (+ step 2's programs, + HAM from the SDP)
 ├── step4-chaos-verification/    Module 5   chaos.c      (+ step 2's programs)
-├── verify-all.sh                runs all four steps and prints a summary
+├── step5-hostage-rescue/        Module 6   holder.c client.c   (+ server-monitor from the SDP)
+├── verify-all.sh                runs all five steps and prints a summary
 └── vm/                          your QEMU image goes here (Module 1; ignored by git)
 ```
 
@@ -121,6 +125,7 @@ QNX_DOCKER=qnx-sdp ./verify-all.sh                     # macOS: SDP in a contain
   PASS  step2-realtime-pipeline
   PASS  step3-ham-recovery
   PASS  step4-chaos-verification
+  PASS  step5-hostage-rescue
 ```
 
 ## Module 1: Booting QNX 8.0 in QEMU
@@ -778,11 +783,12 @@ The two late samples, one in each second of the hog, aren't IPC. In a separate t
 - `sensor  15f REPLY  8515606`: the most urgent thread on the system, waiting for the controller;
 - `controller  10r READY`: it has the sensor's message and is ready to run, but a lower-priority hog holds every CPU.
 
-Notice what *didn't* happen. The sensor's 10 ms timeout didn't rescue it: its sample came back **1.98 s** after its release, when the hog ended. In Module 3, the same timeout released the sensor from a frozen controller every time. Our reading of the difference:
-- during a freeze, `pidin` shows the controller `STOPPED` and the sensor `SEND`-blocked. The message is still in the channel's queue, where the timeout can withdraw it;
-- here the sensor is `REPLY`-blocked. The kernel has already handed the message to a controller that is READY but can't get a CPU, and on QNX 8.0 the timeout didn't release the sensor from that state.
+Notice what *didn't* happen. The sensor's 10 ms timeout didn't rescue it: its sample came back **1.98 s** after its release, when the hog ended. In Module 3, the same timeout released the sensor from a frozen controller every time. To find out which part of D makes the difference, we ran control experiments on the same kind of VM, with this step's own programs ([script and output](https://github.com/Adhiraj36/faultlab/blob/main/docs/evidence/a3-experiment-d-control.txt)):
+- **Same hog at 12, controller frozen instead.** The sensor is `SEND`-blocked, and its 10 ms timeout released it on every sample: `stalled 50` in each second of the hog, `late 0`. So the timer still fires under the hog, and the sensor still gets a CPU.
+- **A client `REPLY`-blocked on a *stopped* server** is released by its timeout too: after 51–53 ms with a 50 ms timeout, on a normal channel and on a `_NTO_CHF_FIXED_PRIORITY` one ([plain](https://github.com/Adhiraj36/faultlab/blob/main/docs/evidence/a3-hostage-plain-channel.txt), [fixed](https://github.com/Adhiraj36/faultlab/blob/main/docs/evidence/a3-hostage-fixed-channel.txt)). So it isn't `REPLY`-blocking alone, and it isn't the `-F` flag.
+- **Only D's combination held the sensor:** `REPLY`-blocked on a server that is READY but kept off every CPU by the hog. The sensor was released only when the controller finally ran and replied.
 
-We confirmed the difference with a separate test that logged every `MsgSend` (with a 15 ms timeout). Every send to a frozen controller timed out after 15–20 ms; a single send to the starved one took 994 ms.
+An earlier test that logged every `MsgSend` (with a 15 ms timeout) agrees: every send to a frozen controller timed out after 15–20 ms, and a single send to the starved one took 994 ms. This is what we observed on QNX 8.0 under QEMU; we haven't pinned down the kernel mechanism behind it.
 
 The `late 48` / `late 50` lines are the aftermath. The sensor owed 100 periods' worth of samples, and its absolute release times sent them back to back as soon as it was free, all late. A production design might skip missed periods instead.
 
@@ -792,6 +798,114 @@ The `late 48` / `late 50` lines are the aftermath. The sensor owed 100 periods' 
 > - **Timeouts and priority inheritance solve different problems.** A timeout protects you from a server that can't *answer*: it's frozen, or busy with more important work. Priority inheritance makes sure a server can *run* when you need it. Experiment D shows a timeout is no substitute: a high-priority client can be stuck behind a lower-priority server for as long as something in between keeps the CPU.
 > - **`_NTO_CHF_FIXED_PRIORITY` is a scalpel.** It was right in Module 4, for `hamwatch`, which receives priority-253 pulses it shouldn't inherit. It is wrong here, on a server that real-time clients depend on. Use it on channels whose senders' priorities you *don't* want to run at, and nowhere else.
 > - **This is where QNX's design shows.** In Module 2 the waiting clients *are* the queue. Because no messages sit unattended in a buffer, the kernel can always see who is waiting and at what priority. That's what lets it order the queue and set the server's priority on every single receive, with no help from your code.
+
+## Module 6: When a server holds you hostage: unblock pulses and server-monitor
+Duration: 20:00
+
+**Folder:** [`step5-hostage-rescue/`](https://github.com/Adhiraj36/qnx8-self-healing-ipc-codelab/tree/main/step5-hostage-rescue).
+
+**Goal:** a client that a frozen server holds hostage on an `_NTO_CHF_UNBLOCK` channel is freed in bounded time, by QNX's `server-monitor`.
+
+In Module 3 we stepped around a pitfall: the channel `name_attach()` creates has `_NTO_CHF_UNBLOCK` set, and a frozen server on such a channel can hold a client past its timeout. We created our own channels instead. But you can't always choose. Every resource manager has that flag on its channel, and that includes every driver, `io-sock`, `devb-*` and your own resmgr. A client of a resource manager that freezes while it holds a request can't rely on its own timeout.
+
+This module freezes such a server on purpose, measures how long its client is held, and then lets QNX's **`server-monitor`** utility (from the SDP) rescue the client.
+
+### Why the flag exists
+
+When a `REPLY`-blocked client's timeout fires (or a signal arrives), the kernel normally tears the client away from the server at once. That's bad for a server that is halfway through the request, for example in the middle of a disk write it must finish or undo. With `_NTO_CHF_UNBLOCK`, the kernel doesn't release the client. It sends the server a `_PULSE_CODE_UNBLOCK` pulse instead and leaves the decision to the server: finish and reply, or `MsgError()` the client. The resource-manager library answers that pulse for you.
+
+A server that is frozen, deadlocked or stuck in a loop never answers it. Its clients stay `REPLY`-blocked, whatever their timeouts say.
+
+`server-monitor` watches for exactly this. When a server leaves an unblock request unanswered for longer than `max_unblock_time` (in ms), it applies the action you gave it for that server: a signal (here `SIGKILL`), a reboot, or nothing. A dead server's clients are released at once, and HAM (Module 4) can restart it.
+
+### The code
+
+`holder.c` is a server that freezes itself at a known moment: it receives message 25 and stops (`SIGSTOP`) *before* replying, so it is holding the client's message.
+
+```c
+unsigned flags = argc > 1 && !strcmp(argv[1], "unblock") ? _NTO_CHF_UNBLOCK : 0;
+...
+if (m.value == hold_at) {                  /* we hold the client's message... */
+    printf("[holder] message %d received: freezing before the reply\n", m.value);
+    raise(SIGSTOP);                        /* ...and stop, until someone sends SIGCONT */
+```
+
+`client.c` sends a message every 20 ms, and arms a 50 ms `TimerTimeout` on each `MsgSend()`, as the sensor does in Module 3. It prints how each message ended whenever that changes: answered, `ETIMEDOUT`, or an error because the server died.
+
+`verify.sh` runs three scenarios of 3 s each. The client starts, the holder freezes on message 25, and a shell sends it `SIGCONT` 2.5 s later, if it's still alive:
+- **A.** the holder on a plain channel;
+- **B.** the holder on an `_NTO_CHF_UNBLOCK` channel, like a resource manager;
+- **C.** B again, with `server-monitor -f -v 100 holder SIGKILL` running: kill `holder` if it leaves an unblock request unanswered for 100 ms.
+
+`server-monitor` isn't in the default VM image, so the Makefile ships it from the SDP, as Module 4 does with `ham`. It needs the `PROCMGR_AID_SERVER_MONITOR` ability, which `root` has.
+
+### Run it
+
+```bash
+./step5-hostage-rescue/verify.sh
+```
+
+```text
+=== A. plain channel: the server freezes holding message 25
+[holder] message 25 received: freezing before the reply
+[client] message 25: ETIMEDOUT after 57 ms
+--- pidin at t = 1 s, from prio 40
+     pid tid name               prio STATE          Blocked                     
+15003669   1 holder              15r STOPPED                                    
+15015958   1 client              15f SEND           15003669                    
+[holder] thawed: replying to message 25
+[client] message 60: answered after 47 ms
+[verify] t = 2.5 s: SIGCONT holder
+[client] 150 messages: 115 answered, 35 timed out, 0 server gone | longest wait 61 ms
+=== B. _NTO_CHF_UNBLOCK channel: the same freeze
+[holder] message 25 received: freezing before the reply
+--- pidin at t = 1 s, from prio 40
+     pid tid name               prio STATE          Blocked                     
+15073301   1 holder              15r STOPPED                                    
+15085590   1 client              15f REPLY          15073301                    
+[holder] thawed: replying to message 25
+[client] message 25: answered after 2007 ms
+[verify] t = 2.5 s: SIGCONT holder
+[client] 150 messages: 150 answered, 0 timed out, 0 server gone | longest wait 2007 ms
+=== C. _NTO_CHF_UNBLOCK channel + server-monitor -v 100 holder SIGKILL
+[holder] message 25 received: freezing before the reply
+[client] message 25: No such process after 166 ms
+--- pidin at t = 1 s, from prio 40
+     pid tid name               prio STATE          Blocked                     
+15167511   1 client              15f NANOSLEEP                                  
+[client] 150 messages: 24 answered, 0 timed out, 126 server gone | longest wait 166 ms
+```
+
+The checks:
+
+```text
+  PASS  A: plain channel, the 50 ms timeout freed the client (57 ms)
+  PASS  B: _NTO_CHF_UNBLOCK, the frozen server held the client past its timeout (2007 ms)
+  PASS  B: mid-freeze, client REPLY-blocked on a STOPPED holder
+  PASS  C: server-monitor freed the client in 166 ms (no timeout, no answer)
+  PASS  C: ...by killing the frozen server
+== step5-hostage-rescue: all checks passed
+```
+
+Two more runs gave 57, 2002 and 161 ms, and 53, 2013 and 158 ms ([run records](https://github.com/Adhiraj36/qnx8-self-healing-ipc-codelab/tree/main/runs)).
+
+**A: plain channel.** The timeout worked: message 25 returned `ETIMEDOUT` after 57 ms (50 ms, plus the emulated timer's lateness). `pidin` shows a later message `SEND`-blocked on the stopped holder, still in the queue, where its own timeout withdraws it. Every message during the freeze timed out the same way, and the first one after `SIGCONT` was answered.
+
+**B: the hostage.** Same freeze, but now the channel has `_NTO_CHF_UNBLOCK`. The client's timeout fired at 50 ms as before, but it only turned into an unblock pulse that a stopped server can't read. `pidin` shows the client `REPLY`-blocked on the `STOPPED` holder, and message 25 was answered after **2007 ms**, when the shell thawed the holder. For those 2 s the client sent nothing at all.
+
+**C: the rescue.** With `server-monitor` running, message 25 returned "No such process" after **166 ms**: the client's 50 ms timeout, then `server-monitor`'s 100 ms limit, then the `SIGKILL` and the kernel's cleanup. `pidin` at 1 s shows no holder: nothing restarted it, so the client reported the server gone for the rest of the run. In a real system, put the server under HAM (Module 4) as well. The [companion project, FaultLab](https://github.com/Adhiraj36/faultlab), does exactly that, and measured HAM restarting the killed server 13–41 ms after `server-monitor` killed it.
+
+> aside negative
+> **⚠️ Pitfall: a timeout is not a guarantee**
+>
+> `TimerTimeout()` limits how long you wait only if the server cooperates, or its channel doesn't have `_NTO_CHF_UNBLOCK`. On a resource manager's channel, a timeout is a *request*. If a client's deadline must hold even when its server hangs, something outside both of them has to act: that's `server-monitor`'s job.
+
+> aside positive
+> **🔍 What just happened under the hood**
+>
+> - **The unblock pulse.** On an `_NTO_CHF_UNBLOCK` channel the kernel turns a `REPLY`-blocked client's timeout into a `_PULSE_CODE_UNBLOCK` pulse to the server, and keeps the client waiting. A healthy server answers with a reply or `MsgError(rcvid, ETIMEDOUT)`. Our `receive()` helper skips pulses, but a frozen server couldn't answer anyway.
+> - **Only one `server-monitor` per system.** It applies your action once a server exceeds `max_unblock_time`, and with `-v` it logs what it does to `slogger2`.
+> - **Pick `max_unblock_time` from the server's real worst case.** It must be longer than the slowest *legitimate* unblock handling: too short, and `server-monitor` kills a server that was about to answer.
 
 ## Troubleshooting
 Duration: 2:00
@@ -808,10 +922,18 @@ Duration: 2:00
 | `scp: dest open ".../actuator": Failure` after running programs by hand | QNX won't overwrite a program that is running. `slay actuator` (and so on) first; `verify.sh` does this for you |
 | a `verify.sh` reports `late` samples on a quiet system, or one slow HAM restart | emulator noise: QEMU only runs when the host schedules it (Modules 3 and 4). The checks allow 5 late samples per run; if a check fails on timing alone, rerun it |
 
+### Clean up
+
+```bash
+scripts/run-qemu.sh --stop     # stop the VM; vm/output/ keeps the image for next time
+rm -rf vm/output ~/codelab-vm  # or delete the image and mkqnximage's build folder too
+docker rm -f qnx-sdp           # macOS: remove the SDP container; the SDP itself stays in ~/qnx800
+```
+
 ## Congratulations
 Duration: 1:00
 
-You booted QNX 8.0 in QEMU, built a real-time pipeline on native message passing, let HAM heal it, and broke it on purpose in 5 modules to see which QNX mechanism kept it on schedule, and what happened when one was missing.
+You booted QNX 8.0 in QEMU, built a real-time pipeline on native message passing, let HAM heal it, and broke it on purpose in 6 modules to see which QNX mechanism kept it on schedule, and what happened when one was missing.
 
 ### What we've covered
 
@@ -820,6 +942,7 @@ You booted QNX 8.0 in QEMU, built a real-time pipeline on native message passing
 - **Multi-stage real-time pipeline & deadline measurement**: a periodic real-time client with a deadline, and the guarantee that a frozen server costs it samples, never its schedule.
 - **Self-healing process recovery with QNX HAM**: when the controller crashes, QNX restarts it within milliseconds, and the sensor rides through it.
 - **Chaos-testing priority inheritance**: prove two kernel behaviours with experiments: waiting messages are served in priority order; a server runs at the priority of the client it serves.
+- **When a server holds you hostage: unblock pulses and server-monitor**: a client that a frozen server holds hostage on an _NTO_CHF_UNBLOCK channel is freed in bounded time, by QNX's server-monitor.
 
 ### Where to go next
 

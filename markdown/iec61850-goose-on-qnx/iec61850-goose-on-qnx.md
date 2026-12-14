@@ -619,7 +619,7 @@ self->bpfProgram.bf_insns[3].k = ((uint32_t) addr[2] << 24) | ((uint32_t) addr[3
 self->bpfProgram.bf_insns[5].k = ((uint32_t) addr[0] << 8) | (uint32_t) addr[1];
 ```
 
-**Check:** apply patch 0004 (or run `port/build.sh x86_64`, which applies all five), rebuild, and copy the examples again. The steps *Publish GOOSE from QNX and capture it on the host* and *Subscribe to GOOSE on QNX* test both directions.
+**Check:** apply patch 0004 (or run `port/build.sh x86_64`, which applies all seven), rebuild, and copy the examples again. The steps *Publish GOOSE from QNX and capture it on the host* and *Subscribe to GOOSE on QNX* test both directions.
 
 ---
 
@@ -803,7 +803,7 @@ S1.2  | send a GOOSE frame on the station bus                      | ALLOWED | -
 
 ### Why the ACL is not enough on its own
 
-The ACL closes `/dev/bpf`. A taken over process could still try other ways onto the wire or into the relay: a raw IP socket, raising its priority to the relay's level, connecting straight to the breaker's channel, becoming root, starting a shell. A QNX security policy (`secpolcompile`, booted with `secpolpush` in secure mode) gives every process a type with only the abilities and channel connections it was seen to need, and the kernel refuses everything else. In GridTrip the panel's type has no `network/rawsocket`, `priority`, `spawn`, `setuid` or `mem_phys` ability, and no right to connect to the breaker mechanism. With the policy on, 17 of 18 attacks from the panel are refused.
+The ACL closes `/dev/bpf`. A taken over process could still try other ways onto the wire or into the relay: a raw IP socket, raising its priority to the relay's level, connecting straight to the breaker's channel, becoming root, starting a shell. A QNX security policy (`secpolcompile`, booted with `secpolpush` in secure mode) gives every process a type with only the abilities and channel connections it was seen to need, and the kernel refuses everything else. In GridTrip the panel's type has no `network/rawsocket`, `priority`, `spawn`, `setuid` or `mem_phys` ability, and no right to connect to the breaker mechanism. With the policy on, 23 of 24 attacks from the panel are refused (full system run, 12 December 2026).
 
 Read the full model, with every attack and which part of QNX stopped it: [docs/SECURITY.md](https://github.com/jenzylove/gridtrip/blob/main/docs/SECURITY.md). The policy itself, commented: [security/gridtrip.policy](https://github.com/jenzylove/gridtrip/blob/main/security/gridtrip.policy).
 
@@ -844,6 +844,7 @@ Four of the bugs fixed here (`POLL_IN`, the cloning device, `fcntl`, the VLAN fi
 ### Where to go next
 
 - Build for a Raspberry Pi 4: `port/build.sh aarch64le`.
+- Run it on real Arm hardware. The port ran on QNX OS 8.0.5 on an AWS Graviton3: 40 of 47 examples passed in the full run, and with the target clock set all 42 it ran passed. [The run](https://github.com/jenzylove/gridtrip/blob/main/evidence/hw/2026-12-14-graviton/07b-port-clock-set.txt).
 - Sampled Values at 4000 frames a second with [patch 0005](https://github.com/jenzylove/gridtrip/blob/main/port/patches/0005-ethernet-bsd-larger-BPF-buffer-and-drop-counters.patch).
 - See what GridTrip builds on this port: a protection relay whose live state is a file, `cat /dev/gridtrip/relay`. [Repository](https://github.com/jenzylove/gridtrip), [site](https://gridtrip.vercel.app/).
 - The port spikes this codelab is based on: [01, the build](https://github.com/jenzylove/gridtrip/blob/main/docs/spikes/01-libiec61850-qnx-build.md) and [02, raw Ethernet](https://github.com/jenzylove/gridtrip/blob/main/docs/spikes/02-raw-ethernet-goose-sv-on-qnx.md).

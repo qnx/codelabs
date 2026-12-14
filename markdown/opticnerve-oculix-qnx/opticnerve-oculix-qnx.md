@@ -94,9 +94,17 @@ Duration: 30:00
 ### Set up the Pi
 
 1. Get the QNX 8.0 quick start target image for the Raspberry Pi 5 as the [Quick Start Target Image documentation](https://www.qnx.com/developers/docs/qnxeverywhere/com.qnx.doc.target_images/topic/qsti/intro.html) describes.
-2. Write the image (`rpi5.img`) to the microSD card with Raspberry Pi Imager: under **Choose OS**, pick **Use custom** and select the image file.
-3. Put the card in the Pi, connect the monitor, the network cable and, if you have them, a keyboard and mouse. Then connect the power supply. The Pi boots to QNX's desktop.
-4. Find the Pi's address: the launcher shows it at the bottom left of the screen (`IP: ...`). Check that you can log in from your laptop:
+2. Unpack the image before you write it. The QNX Software Center puts the image in the SDP's `images/rpi5` folder (for example `C:\Users\you\qnx800\images\rpi5` on Windows, `~/qnx800/images/rpi5` on Linux) as an archive in parts (`qnx_sdp8.0_rpi5_quickstart_20260902.tar.gz.0`, `.1`, `.2`), with a `README.md` and a script, `unpack_rpi5_image.sh`. Do what the `README.md` says: run the script in that folder (on Windows, in Git Bash). It joins the parts and unpacks them, and the image is then `rpi5/rpi5.img` in that folder (about 12.6 GB, so leave room on the disk):
+
+    ```bash
+    cd ~/qnx800/images/rpi5        # your SDP's images/rpi5 folder
+    sh unpack_rpi5_image.sh
+    ls -l rpi5/rpi5.img
+    ```
+
+3. Write the image (`rpi5.img`) to the microSD card with Raspberry Pi Imager: under **Choose OS**, pick **Use custom** and select the image file.
+4. Put the card in the Pi, connect the monitor, the network cable and, if you have them, a keyboard and mouse. Then connect the power supply. The Pi boots to QNX's desktop.
+5. Find the Pi's address: the launcher shows it at the bottom left of the screen (`IP: ...`). Check that you can log in from your laptop:
 
     ```bash
     ssh qnxuser@192.168.1.50      # your Pi's address

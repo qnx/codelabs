@@ -17,7 +17,7 @@ Duration: 3:00
 
 ### The codelabs in this series
 
-In nine codelabs, this series takes you from your first resource manager to one you design for a device of your own.
+This is the first codelab in a planned series of nine. The series will take you from your first resource manager to one you design for a device of your own.
 
 1. [Write a QNX resource manager that handles read and write](../qnx-resource-manager-read-write/) ***(you are here)***
 2. Make a client wait until data is ready
@@ -29,7 +29,7 @@ In nine codelabs, this series takes you from your first resource manager to one 
 8. Build a CAN-to-Ethernet gateway
 9. Design a resource manager for your own device
 
-This is the first one. The others will follow.
+Codelabs 2 to 9 are coming.
 
 ### What this codelab is about
 
@@ -1753,11 +1753,11 @@ Every driver on QNX is a resource manager of this shape, such as the ones behind
 
 If you have written firmware, the read and write functions are like your interrupt handlers. If you know Linux drivers, they are the functions you would put in `file_operations`, but here they run in a process, not in the kernel.
 
-### Next in the series
+### Coming next in the series
 
-**Codelab 2, Make a client wait until data is ready:** what if `cat` asks for data your resource manager doesn't have yet? You'll keep the client waiting, without polling and using no CPU time, until there is something to say.
+**Codelab 2, Make a client wait until data is ready.** What if `cat` asks for data your resource manager doesn't have yet? You'll keep the client waiting, without polling and using no CPU time, until there is something to say.
 
-After that, Codelabs 3 and 4 take your resource manager to the Pi's hardware. It handles a GPIO interrupt in Codelab 3, and reads an I2C sensor in Codelab 4.
+After that, Codelabs 3 and 4 will take your resource manager to the Pi's hardware. It will handle a GPIO interrupt in Codelab 3, and read an I2C sensor in Codelab 4.
 
 ### Read more
 

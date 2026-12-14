@@ -6,7 +6,7 @@ tags: intermediate
 platforms: Raspberry Pi 5
 published: 2026-11-18
 featured: false
-status: draft
+status: published
 authors: David Young
 feedback_link: https://github.com/davidyoung8196504567-sudo/OpticNerve/issues
 

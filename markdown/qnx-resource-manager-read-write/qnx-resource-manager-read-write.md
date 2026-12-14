@@ -348,7 +348,7 @@ The `x` letters in `rwxr-xr-x` mean that `hello` can be run. Run it:
 
 It prints nothing and returns to the prompt, because `main()` has no code yet.
 
-Your file should now match [hello-c1-5.c](https://github.com/rahuljeyaraj/qnx-driver-codelabs/blob/main/codelab-1/steps/hello-c1-5.c).
+Your file should now match [hello-c1-5.c](https://github.com/qnx/codelabs/blob/main/markdown/qnx-resource-manager-read-write/steps/hello-c1-5.c).
 
 ## Create a channel
 Duration: 6:00
@@ -396,7 +396,7 @@ Now replace `/* TODO 1: Create a channel. */` with these lines. Then read their 
 
 If the channel is created, `fprintf()` prints `hello: channel created`. It works like `printf()`, but it writes to `stderr`, the error output, which the terminal shows at once. Each stage you add prints one line like this one, so terminal 1 shows how far your resource manager got.
 
-Your file should now match [hello-c1-6.c](https://github.com/rahuljeyaraj/qnx-driver-codelabs/blob/main/codelab-1/steps/hello-c1-6.c).
+Your file should now match [hello-c1-6.c](https://github.com/qnx/codelabs/blob/main/markdown/qnx-resource-manager-read-write/steps/hello-c1-6.c).
 
 Save, leave nano, and build and run the program:
 
@@ -484,7 +484,7 @@ A few rows stay `NULL`, such as `unlink`. In later steps you put your own functi
 
 If you have written firmware, each table is like an interrupt vector table, with one handler for each kind of message. If you know Linux drivers, these two tables do the job of the one `file_operations` structure.
 
-Your file should now match [hello-c1-7.c](https://github.com/rahuljeyaraj/qnx-driver-codelabs/blob/main/codelab-1/steps/hello-c1-7.c).
+Your file should now match [hello-c1-7.c](https://github.com/qnx/codelabs/blob/main/markdown/qnx-resource-manager-read-write/steps/hello-c1-7.c).
 
 Save, leave nano, and build and run the program:
 
@@ -569,7 +569,7 @@ The first letter, `c`, is the file type `S_IFCHR`. The `rw-rw-rw-` after it is t
 
 QNX's page on [struct stat](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/s/stat_struct.html) lists the other file types.
 
-Your file should now match [hello-c1-8.c](https://github.com/rahuljeyaraj/qnx-driver-codelabs/blob/main/codelab-1/steps/hello-c1-8.c).
+Your file should now match [hello-c1-8.c](https://github.com/qnx/codelabs/blob/main/markdown/qnx-resource-manager-read-write/steps/hello-c1-8.c).
 
 Save, leave nano, and build and run the program:
 
@@ -657,7 +657,7 @@ The other three arguments of [resmgr_attach()](https://www.qnx.com/developers/do
 
 If `resmgr_attach()` fails, it returns -1, and `errno` says why. Your code prints the error and returns 1.
 
-Your file should now match [hello-c1-9.c](https://github.com/rahuljeyaraj/qnx-driver-codelabs/blob/main/codelab-1/steps/hello-c1-9.c).
+Your file should now match [hello-c1-9.c](https://github.com/qnx/codelabs/blob/main/markdown/qnx-resource-manager-read-write/steps/hello-c1-9.c).
 
 Save, leave nano, and build the program:
 
@@ -780,7 +780,7 @@ Replace `/* TODO 5: Wait for messages. */` with stage 5:
 
 In the loop, [dispatch_block()](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.neutrino.lib_ref/topic/d/dispatch_block.html) waits until a message arrives. Then `dispatch_handler()` looks up the message in your tables and calls the function it finds there. For now, every row holds one of QNX's default functions. `for (;;)` loops for ever, so `main()` never reaches its end.
 
-Your file should now match [hello-c1-10.c](https://github.com/rahuljeyaraj/qnx-driver-codelabs/blob/main/codelab-1/steps/hello-c1-10.c).
+Your file should now match [hello-c1-10.c](https://github.com/qnx/codelabs/blob/main/markdown/qnx-resource-manager-read-write/steps/hello-c1-10.c).
 
 Save, leave nano, and build and start the resource manager. The `&&` runs `sudo ./hello` if `cc` worked:
 
@@ -950,7 +950,7 @@ From now on, `_IO_WRITE` messages go to `hello_write()`.
 
 If you have written firmware, `hello_write()` is where your own logic goes, like the body of an interrupt handler. The rest of `hello.c` stays much the same from driver to driver.
 
-Your file should now match [hello-c1-12.c](https://github.com/rahuljeyaraj/qnx-driver-codelabs/blob/main/codelab-1/steps/hello-c1-12.c).
+Your file should now match [hello-c1-12.c](https://github.com/qnx/codelabs/blob/main/markdown/qnx-resource-manager-read-write/steps/hello-c1-12.c).
 
 Save, leave nano, and build and start the resource manager:
 
@@ -1051,7 +1051,7 @@ If the bytes don't fit, `hello_write()` answers with the error `EFBIG`, "File to
 
 `hello` has one thread, the one `pidin` showed in step 10. So it handles one message at a time, and a write can't change `text` while a read is using it. `text` needs no lock.
 
-Your file should now match [hello-c1-13.c](https://github.com/rahuljeyaraj/qnx-driver-codelabs/blob/main/codelab-1/steps/hello-c1-13.c).
+Your file should now match [hello-c1-13.c](https://github.com/qnx/codelabs/blob/main/markdown/qnx-resource-manager-read-write/steps/hello-c1-13.c).
 
 Save, leave nano, and build and start the resource manager:
 
@@ -1162,7 +1162,7 @@ Paste the checks above the comment `/* 2. Count the bytes that the client wants 
 
 `iofunc_write_verify()` checks that the client opened `/dev/hello` for writing. The `if` on `msg->i.xtype` turns away anything but a plain write. A `pwrite()`, for example, brings its own offset, which `hello_write()` doesn't handle, so the client gets `ENOSYS`, "Function isn't implemented". `EOK`, which is 0, means a check passed.
 
-Your file should now match [hello-c1-14.c](https://github.com/rahuljeyaraj/qnx-driver-codelabs/blob/main/codelab-1/steps/hello-c1-14.c).
+Your file should now match [hello-c1-14.c](https://github.com/qnx/codelabs/blob/main/markdown/qnx-resource-manager-read-write/steps/hello-c1-14.c).
 
 Save, leave nano, and build and start the resource manager:
 
@@ -1247,7 +1247,7 @@ Put the function in the I/O table. Paste this line above the line `io_funcs.writ
 	io_funcs.read = hello_read;
 ```
 
-Your file should now match [hello-c1-15.c](https://github.com/rahuljeyaraj/qnx-driver-codelabs/blob/main/codelab-1/steps/hello-c1-15.c).
+Your file should now match [hello-c1-15.c](https://github.com/qnx/codelabs/blob/main/markdown/qnx-resource-manager-read-write/steps/hello-c1-15.c).
 
 Save, leave nano, and build and start the resource manager:
 
@@ -1351,7 +1351,7 @@ The reply now starts at the first byte the client hasn't read, `text + (len - le
 
 Write the next line yourself. Below the comment `/* 5. Move the offset on. */`, add the line that moves the offset on by the bytes you sent.
 
-Your file should now match [hello-c1-16.c](https://github.com/rahuljeyaraj/qnx-driver-codelabs/blob/main/codelab-1/steps/hello-c1-16.c).
+Your file should now match [hello-c1-16.c](https://github.com/qnx/codelabs/blob/main/markdown/qnx-resource-manager-read-write/steps/hello-c1-16.c).
 
 Save, leave nano, and build and start the resource manager:
 
@@ -1491,7 +1491,7 @@ Hello from a QNX resource manager
 
 Your text, "Hello from terminal 2", is gone. It was in the memory of the old `hello`, and the new `hello` starts with the greeting.
 
-If `cc` reports an error, or the line doesn't fail, compare your `hello_read()` with [hello-c1-17.c](https://github.com/rahuljeyaraj/qnx-driver-codelabs/blob/main/codelab-1/steps/hello-c1-17.c).
+If `cc` reports an error, or the line doesn't fail, compare your `hello_read()` with [hello-c1-17.c](https://github.com/qnx/codelabs/blob/main/markdown/qnx-resource-manager-read-write/steps/hello-c1-17.c).
 
 Your `hello.c` is finished.
 
@@ -1598,7 +1598,7 @@ Now take the bug out. Open the file again, and delete the lines you pasted:
 nano hello.c
 ```
 
-Your file should now match [hello-c1-17.c](https://github.com/rahuljeyaraj/qnx-driver-codelabs/blob/main/codelab-1/steps/hello-c1-17.c) again.
+Your file should now match [hello-c1-17.c](https://github.com/qnx/codelabs/blob/main/markdown/qnx-resource-manager-read-write/steps/hello-c1-17.c) again.
 
 Save, leave nano, and build and start the resource manager:
 
@@ -1625,12 +1625,12 @@ Hello from a QNX resource manager
 ## Check your resource manager
 Duration: 3:00
 
-A script, [check-codelab-1.sh](https://github.com/rahuljeyaraj/qnx-driver-codelabs/blob/main/codelab-1/check-codelab-1.sh), checks the six things your resource manager should do. It starts and stops the resource manager itself, so first stop yours by pressing **Ctrl+C** in terminal 1. Then download the script with `curl -LO`, which keeps the file's name, and run it with `sh`. `U` holds the start of the web address, so that the second line stays short:
+A script, [check-codelab-1.sh](https://github.com/qnx/codelabs/blob/main/markdown/qnx-resource-manager-read-write/check-codelab-1.sh), checks the six things your resource manager should do. It starts and stops the resource manager itself, so first stop yours by pressing **Ctrl+C** in terminal 1. Then download the script with `curl -LO`, which keeps the file's name, and run it with `sh`. `U` holds the start of the web address, so that the second line stays short:
 
 ```sh
 # Terminal 1
-U=https://raw.githubusercontent.com/rahuljeyaraj/qnx-driver-codelabs/main
-curl -LO $U/codelab-1/check-codelab-1.sh
+U=https://raw.githubusercontent.com/qnx/codelabs/main/markdown
+curl -LO $U/qnx-resource-manager-read-write/check-codelab-1.sh
 sh check-codelab-1.sh
 ```
 

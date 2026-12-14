@@ -476,7 +476,7 @@ Visit **`http://127.0.0.1:8080`** for the Mission Control dashboard served by `f
 
 ![Mission Control replaying the crash snapshot sealed on QNX 8.0: SAFE_CONTAINED, 684 messages in 11 CRC-checked LZ4 chunks, veh_ctrl's jitter and logging cost for every tick, and the AddressSanitizer report with the faulting line ai_planner.cpp:65](mission-control.png)
 
-The *Real-Time Evidence* panel plots `veh_ctrl`'s wake-up jitter and logging cost for every tick; the dashed line is the kernel disconnect, after which the recorder sealed and `fsync`'ed the snapshot, and the controller still missed no period. The red card is the planner's own ASan report, read from `/flightrec/logs` in the sealed crash snapshot, with how long before the kernel disconnect it was recorded. Built with `--binary-dir`, the report also shows the faulting code with line 65 marked. This screenshot is the static replay from `scripts/build_replay_site.sh` on the committed sample.
+The *Real-Time Evidence* section plots `veh_ctrl`'s wake-up jitter and logging cost for every tick; the dashed line is the kernel disconnect, after which the recorder sealed and `fsync`'ed the snapshot, and the controller still missed no period. The *Crash report* section is the planner's own ASan report, read from `/flightrec/logs` in the sealed crash snapshot, with how long before the kernel disconnect it was recorded. Built with `--binary-dir`, the report also shows the faulting code with line 65 marked. This screenshot is the static replay from `scripts/build_replay_site.sh` on the committed sample.
 
 ---
 

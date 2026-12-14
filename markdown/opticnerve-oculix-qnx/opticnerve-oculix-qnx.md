@@ -13,7 +13,7 @@ feedback_link: https://github.com/davidyoung8196504567-sudo/OpticNerve/issues
 <!--
 The master copy is docs/codelab/opticnerve-oculix-qnx.md in the OpticNerve repository; host/tools/codelab_sync.py
 copies it to a qnx/codelabs checkout's markdown/opticnerve-oculix-qnx/, and the host tests check the two are the same.
-Draft for review, 2026-11-18; brought up to date 2026-11-26; the DVFS step added 2026-12-11 (start at boot with the launcher panel, the agent's
+Draft for review, 2026-11-18; brought up to date 2026-11-26; OculiX QTB-11 from the repository's release in place of 4.0.0 + TigerVNC 2.0.4 (David, 2026-12-14); the DVFS step added 2026-12-11 (start at boot with the launcher panel, the agent's
 pointer arrow, the Q key chord, viewers and tests taking turns at the input). Before publishing: run every step on a fresh quick-start image exactly as written,
 set `published` to the day it goes live, and point feedback_link at qnx/codelabs/issues if it is submitted there.
 -->
@@ -76,8 +76,7 @@ The parts list below says where to get each item. The next step, **Get the tools
 | Python 3 | 3.14 | [python.org](https://www.python.org/downloads/) |
 | Java 17 or newer | Eclipse Temurin 25 | [adoptium.net](https://adoptium.net/) |
 | SSH client | the `ssh` in Git Bash | included in Git for Windows; Windows 11's [OpenSSH client](https://learn.microsoft.com/en-us/windows-server/administration/openssh/openssh_install_firstuse) also works for an interactive login |
-| OculiX | 4.0.0 (`oculixapi-4.0.0-windows.jar`, or `-linux`, `-macos`) | [OculiX 4.0.0 release](https://github.com/oculix-org/Oculix/releases/tag/v4.0.0) |
-| TigerVNC Java client for OculiX | 2.0.4 | [`tigervnc-java-oculix-2.0.4.jar`](https://repo1.maven.org/maven2/io/github/oculix-org/tigervnc-java-oculix/2.0.4/tigervnc-java-oculix-2.0.4.jar) on Maven Central |
+| OculiX | QTB-11, the development build of OculiX 5.0.0 used in the demo video, with the TigerVNC client inside (`oculixapi-5.0.0-qtb11-complete-win-...jar`, or `-lux`, `-mac`) | [OculiX QTB-11 release](https://github.com/davidyoung8196504567-sudo/OpticNerve/releases/tag/qtb-11) on the OpticNerve repository |
 | OpticNerve | this codelab's source | [github.com/davidyoung8196504567-sudo/OpticNerve](https://github.com/davidyoung8196504567-sudo/OpticNerve) |
 | A VNC viewer | optional, to watch the Pi's screen from your laptop | for example [TigerVNC](https://tigervnc.org/) |
 
@@ -130,22 +129,19 @@ Duration: 30:00
     python -m pip install cryptography Pillow
     ```
 
-5. Download OculiX and the VNC client it needs. We tested with these two jars:
+5. Download OculiX: the API jar of build QTB-11 for your laptop's system, from the [OculiX QTB-11 release](https://github.com/davidyoung8196504567-sudo/OpticNerve/releases/tag/qtb-11). It is a development build of OculiX 5.0.0 (not an official OculiX release), the one the demo video was made with, and it carries the TigerVNC client inside, so it is the only jar you need. The first 12 digits of its SHA-256 are in its name:
 
-    - `oculixapi-4.0.0-windows.jar` (or `-linux`, `-macos`) from the [OculiX 4.0.0 release](https://github.com/oculix-org/Oculix/releases/tag/v4.0.0)
-    - [`tigervnc-java-oculix-2.0.4.jar`](https://repo1.maven.org/maven2/io/github/oculix-org/tigervnc-java-oculix/2.0.4/tigervnc-java-oculix-2.0.4.jar) from Maven Central (`io.github.oculix-org:tigervnc-java-oculix:2.0.4`)
-
-    Put both in one folder and note their paths. The TigerVNC jar must come **first** on the classpath. The 4.0.0 jars on the release page were replaced on 2026-08-26 under the same name, so check yours against the digest the release page shows next to each file. The current digests (we tested the Windows jar):
-
-    | Jar | SHA-256 |
-    |---|---|
-    | `oculixapi-4.0.0-windows.jar` | `b8ff76a74e582c7d36df2ca1dfb3f09bf564395d47502a9da5db84a304f70638` |
-    | `oculixapi-4.0.0-linux.jar` | `bfebf7841eeca171e632739c00eeba879683c32d7530e9af624ae447010c9554` |
-    | `oculixapi-4.0.0-macos.jar` | `e26cc3daa7bf064d222a2457801b79f5a22007a84bba6853631edc54f6074bd3` |
+    | System | Jar | SHA-256 |
+    |---|---|---|
+    | Windows | [`oculixapi-5.0.0-qtb11-complete-win-sha256-caa96c50f68b.jar`](https://github.com/davidyoung8196504567-sudo/OpticNerve/releases/download/qtb-11/oculixapi-5.0.0-qtb11-complete-win-sha256-caa96c50f68b.jar) | `caa96c50f68b3a07dd2c7575cf168d14ee043b3bfdbc93d32598c12e21542ad1` |
+    | Linux | [`oculixapi-5.0.0-qtb11-complete-lux-sha256-badc6210bfff.jar`](https://github.com/davidyoung8196504567-sudo/OpticNerve/releases/download/qtb-11/oculixapi-5.0.0-qtb11-complete-lux-sha256-badc6210bfff.jar) | `badc6210bfffc8f86333a82b8d751caa9ad26f3a24392129e76f765d4b62e2db` |
+    | macOS | [`oculixapi-5.0.0-qtb11-complete-mac-sha256-30e14ac375fc.jar`](https://github.com/davidyoung8196504567-sudo/OpticNerve/releases/download/qtb-11/oculixapi-5.0.0-qtb11-complete-mac-sha256-30e14ac375fc.jar) | `30e14ac375fc4b66ab9fc346597a21f2953a0906efbf69d00e06f91edb3a4537` |
 
     ```bash
-    sha256sum oculixapi-4.0.0-*.jar
+    sha256sum oculixapi-5.0.0-qtb11-*.jar
     ```
+
+    The release also has the OculiX IDE jars (`oculixide-...`), if you want to write tests in the IDE.
 
 6. Set the environment for the rest of this codelab (Git Bash, Linux or macOS):
 
@@ -153,10 +149,8 @@ Duration: 30:00
     export ON_HOST=192.168.1.50              # your Pi's address
     export ON_LOGIN_PASSWORD='...'           # the Pi's qnxuser password, also used for sudo
     export ON_VNC_PASSWORD='...'             # a new password for the agent's VNC port, at most 8 characters
-    export CP="/path/to/tigervnc-java-oculix-2.0.4.jar;/path/to/oculixapi-4.0.0-windows.jar"
+    export CP="/path/to/oculixapi-5.0.0-qtb11-complete-win-sha256-caa96c50f68b.jar"   # the jar from step 5
     ```
-
-    On Linux and macOS, separate the jars with `:` instead of `;`.
 
 > aside negative
 >

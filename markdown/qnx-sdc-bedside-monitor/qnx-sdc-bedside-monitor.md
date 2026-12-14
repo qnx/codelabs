@@ -149,7 +149,7 @@ Q 'sh ~/work/build-chain.sh all'
 ```
 
 Open `ports/aports/extra/python3-lxml/APKBUILD` while it builds. Two lines are QNX-specific:
-- `CPPFLAGS="${CPPFLAGS} -fPIC"`. Python on QNX reports an empty `CCSHARED`, so C extensions get compiled without `-fPIC` and fail to link ([#977](https://github.com/qnx-ports/aports/issues/977); fixed for good in [#981](https://github.com/qnx-ports/aports/pull/981)).
+- `CPPFLAGS="${CPPFLAGS} -fPIC"`. Python on QNX reports an empty `CCSHARED`, so C extensions get compiled without `-fPIC` and fail to link ([#977](https://github.com/qnx-ports/aports/issues/977)). The fix is merged upstream in CPython ([cpython#163494](https://github.com/python/cpython/pull/163494)); #977 stays open until qnx-ports' python3 picks it up.
 - `TESTOPTS="'!test_schematron'"`. The deprecated non-ISO Schematron API segfaults on an empty schema with libxml2 2.15.3. The cause is a libxml2 bug that glibc hides ([libxml2#1247](https://gitlab.gnome.org/GNOME/libxml2/-/work_items/1247)). The supported `isoschematron` module is still tested.
 
 The aiohttp chain is built from @angterence's open PRs, pinned to their commits, with two small documented fixes (see the README).
@@ -274,9 +274,9 @@ Duration: 2:00
 | Symptom | Cause | Fix |
 |---|---|---|
 | `abuild-sign: getopt: cannot execute` / `date: command not found` | Quick Start image has neither command | `qnx-buildhost-setup.sh` links BusyBox's (#978) |
-| `relocation R_X86_64_PC32 … recompile with -fPIC` | `CCSHARED` is empty in QNX's Python | add `-fPIC` to `CPPFLAGS` (#977, #981) |
+| `relocation R_X86_64_PC32 … recompile with -fPIC` | `CCSHARED` is empty in QNX's Python | add `-fPIC` to `CPPFLAGS` (#977; fixed upstream in CPython by cpython#163494) |
 | sdc11073 finds no adapter addresses | ifaddr uses the Linux `sockaddr` layout on QNX | Step 6 patch (ifaddr#116) |
-| Provider runs, but every notification fails with `islice()` ValueError | `sysconf(SC_IOV_MAX)` = -1 | python3 r6 (#981) or `demo/qnx_compat.py` |
+| Provider runs, but every notification fails with `islice()` ValueError | `sysconf(SC_IOV_MAX)` = -1 | qnx-ports' python3 3.14.11 ([aports#993](https://github.com/qnx-ports/aports/pull/993)), which carries the upstream asyncio fix, or `demo/qnx_compat.py` |
 | Python segfaults in `ctypes.CDLL('libc.so')` | `libc.so` points at a second copy of libc | use `ctypes.CDLL(None)` |
 | `syntax error: '(' unexpected` in a script with `stop()` | QNX `sh` predefines `stop` as an alias | rename the function |
 | `cat: /dev/bedside/alarm: No such file or directory`, and `rtcore.log` says `WARN no /dev/bedside` | rtcore was started without the `pathspace` ability (directly, or under `supervise.py`) | start it with `run-qnx.sh start`, so SLM gives it the ability |

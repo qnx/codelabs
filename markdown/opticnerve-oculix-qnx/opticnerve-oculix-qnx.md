@@ -4,7 +4,7 @@ summary: Learn how to put a small native agent on a Raspberry Pi 5 running QNX 8
 categories: Testing, AI & ML
 tags: intermediate
 platforms: Raspberry Pi 5
-published: 2026-11-18
+published: 2026-12-14
 featured: false
 status: published
 authors: David Young

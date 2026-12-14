@@ -56,7 +56,7 @@ catch it.
 * An x86_64 Linux host, Ubuntu 24.04 tested (8 GB of RAM, KVM helps but is not required)
 * The QNX SDP 8.0 installed in `~/qnx800`. A free non-commercial license works; see
   [Get a non-commercial QNX license](https://qnx.github.io/codelabs/get-non-commercial-qnx-license/).
-* About an hour. Each QEMU run takes a few minutes.
+* About 75 minutes. Each QEMU run takes a few minutes.
 
 No TPM hardware is needed: QEMU emulates the TPM's register interface (`tpm-tis`) and
 [swtpm](https://github.com/stefanberger/swtpm) plays the chip.
@@ -177,11 +177,12 @@ mounted:
 * `-b` writes a TCG crypto-agile binary event log, the format `tpm2_eventlog` reads.
 * `-k` measures the kernel in **ELF read-only mode**.
 
-Positive
-: Why `-k`? QNX's start-up code fills in the kernel's writable data at every boot. Hash the
-whole `procnto` file and its value changes on every boot of the same image. Anchor hashes the
+<aside class="positive">
+<strong>Why <code>-k</code>?</strong> QNX's start-up code fills in the kernel's writable data at every boot. Hash the
+whole <code>procnto</code> file and its value changes on every boot of the same image. Anchor hashes the
 ELF header, the program headers and every read-only segment instead: the code cannot change
 without the measurement changing.
+</aside>
 
 The release pipeline does the same on the host (`host/anchor_allowlist.py`) from the IFS
 alone, so it can **predict** PCR 9 before any device boots.
@@ -349,11 +350,12 @@ NOT TRUSTED
 
 ![Attestation report of the attacker's image](report-attacker.png)
 
-Negative
-: PCR 4 matters. Without measuring firmware (direct `-kernel` boot), a rebuilt image could also
+<aside class="negative">
+<strong>PCR 4 matters.</strong> Without measuring firmware (direct <code>-kernel</code> boot), a rebuilt image could also
 change the code that measures it and report the release values. The firmware measures the
 whole image before any of it runs, so the attacker's image fails at PCR 4 whatever it does
 afterwards.
+</aside>
 
 The vehicle data key opens only under a policy the release signing key signed: the release's
 predicted PCR 4, PCR 8 and PCR 9 (more on that in "Keep the data key across updates"). On this
@@ -474,9 +476,10 @@ ANCHOR-INFO vehicle data key: sealed once at the factory to the release signing 
 HOST PASS the vehicle data key stays locked: release 1's signed policy needs a release counter of at most 1
 ```
 
-Negative
-: Whoever holds the release signing key can sign a policy that opens the data key. Keep it
+<aside class="negative">
+<strong>Guard the signing key.</strong> Whoever holds the release signing key can sign a policy that opens the data key. Keep it
 offline, like any code-signing key. The e2e script makes a fresh one per run.
+</aside>
 
 ## Keep a backdoored AI model away from the brakes
 Duration: 6:00
@@ -541,10 +544,11 @@ Testing could not have caught the backdoor: it scores 383/400 to the approved mo
 The TPM catches it because it is not the approved model's bytes, and the remote verifier names
 `brake-backdoor.anm` from the signed PCR 11 quote, without trusting anything the device says.
 
-Positive
-: A fair test. Before the backdoored model loads, the self-test seals the key to the PCR 11
-value that loading the *approved* model at that moment would produce (`anchor-infer -E`). The
+<aside class="positive">
+<strong>A fair test.</strong> Before the backdoored model loads, the self-test seals the key to the PCR 11
+value that loading the <em>approved</em> model at that moment would produce (<code>anchor-infer -E</code>). The
 model is the only difference.
+</aside>
 
 But a process that can reach the TPM could extend PCR 11 with the approved digest itself and
 then load another model. The next step closes that.

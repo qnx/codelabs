@@ -72,7 +72,7 @@ The parts list below says where to get each item. The next step, **Get the tools
 | Item | What we used | Where to get it |
 |---|---|---|
 | Raspberry Pi Imager | to write the image to the card | [raspberrypi.com/software](https://www.raspberrypi.com/software/) |
-| Git, with Git Bash on Windows | Git for Windows | [git-scm.com](https://git-scm.com/download/win) |
+| Git, with Git Bash on Windows | Git for Windows; every command in this codelab runs in a Git Bash terminal | [git-scm.com](https://git-scm.com/download/win) |
 | Python 3 | 3.14 | [python.org](https://www.python.org/downloads/) |
 | Java 17 or newer | Eclipse Temurin 25 | [adoptium.net](https://adoptium.net/) |
 | SSH client | the `ssh` in Git Bash | included in Git for Windows; Windows 11's [OpenSSH client](https://learn.microsoft.com/en-us/windows-server/administration/openssh/openssh_install_firstuse) also works for an interactive login |
@@ -94,12 +94,31 @@ Duration: 30:00
 ### Set up the Pi
 
 1. Get the QNX 8.0 quick start target image for the Raspberry Pi 5 as the [Quick Start Target Image documentation](https://www.qnx.com/developers/docs/qnxeverywhere/com.qnx.doc.target_images/topic/qsti/intro.html) describes.
-2. Unpack the image before you write it. The QNX Software Center puts the image in the SDP's `images/rpi5` folder (for example `C:\Users\you\qnx800\images\rpi5` on Windows, `~/qnx800/images/rpi5` on Linux) as an archive in parts (`qnx_sdp8.0_rpi5_quickstart_20260902.tar.gz.0`, `.1`, `.2`), with a `README.md` and a script, `unpack_rpi5_image.sh`. Do what the `README.md` says: run the script in that folder (on Windows, in Git Bash). It joins the parts and unpacks them, and the image is then `rpi5/rpi5.img` in that folder (about 12.6 GB, so leave room on the disk):
+2. Unpack the image before you write it. The QNX Software Center puts the image in the SDP's `images/rpi5` folder (for example `C:\Users\you\qnx800\images\rpi5`) as an archive in parts (`qnx_sdp8.0_rpi5_quickstart_20260902.tar.gz.0`, `.1`, `.2`), with a `README.md` and a script, `unpack_rpi5_image.sh`. The `README.md` says to run the script in that folder; it joins the parts and unpacks them into `rpi5/rpi5.img`, about 12.6 GB, so leave room on the disk.
+
+    The script needs a Bash shell. If you have not installed Git for Windows yet, install it now from the link in the parts list (it brings Git Bash). Then open a **Git Bash** terminal: in the Start menu, type `Git Bash` and open it. Run these commands in that window, with your own SDP folder in the `cd` line (Git Bash writes `C:\Users\you` as `/c/Users/you`, or `~`):
 
     ```bash
-    cd ~/qnx800/images/rpi5        # your SDP's images/rpi5 folder
+    cd ~/qnx800/images/rpi5
     sh unpack_rpi5_image.sh
+    ```
+
+    The script prints one line as it starts unpacking, and nothing more until it ends:
+
+    ```console
+    rpi5/rpi5.img
+    ```
+
+    It takes about a minute on an SSD (57 s on our laptop), and several minutes on a hard disk. It is done when the `$` prompt comes back. Then check the image:
+
+    ```bash
     ls -l rpi5/rpi5.img
+    ```
+
+    You should see one line with the size **12556199936** and the date Sep 2; your user name and the number after it will differ:
+
+    ```console
+    -rw-r--r-- 1 you 197121 12556199936 Sep  2 18:02 rpi5/rpi5.img
     ```
 
 3. Write the image (`rpi5.img`) to the microSD card with Raspberry Pi Imager: under **Choose OS**, pick **Use custom** and select the image file.

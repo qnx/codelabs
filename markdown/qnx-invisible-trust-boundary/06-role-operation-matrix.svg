@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 260" width="820" height="260" role="img" aria-labelledby="t d">
+  <title id="t">Stage C Role-Operation Security Matrix</title>
+  <desc id="d">Matrix showing Guest (1001), Observer (1002), and Operator (1003) outcomes across open, telemetry, control, reset, and malformed requests in Stage C.</desc>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1F2937"/>
+    </marker>
+    <marker id="arr-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B91C1C"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#15803D"/>
+    </marker>
+  </defs>
+  <rect width="820" height="260" fill="#F8FAFC" rx="8"/>
+  
+  <text x="410" y="28" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="700" fill="#0F172A">Stage C Verified Role-Operation Matrix (/dev/trustlab)</text>
+  <rect x="24" y="48" width="772" height="36" fill="#1E293B"/>
+  <text x="105" y="71" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">Identity</text>
+  <text x="245" y="71" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">open(O_RDONLY)</text>
+  <text x="385" y="71" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">TELEMETRY</text>
+  <text x="520" y="71" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">open(O_RDWR)</text>
+  <text x="645" y="71" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">CONTROL / RESET</text>
+  <text x="748" y="71" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">Malformed</text>
+
+  <rect x="24" y="84" width="772" height="48" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="105" y="113" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#0F172A">Guest (1001)</text>
+  <text x="245" y="113" text-anchor="middle" font-family="monospace" font-size="11" fill="#B91C1C">DENIED (EACCES)</text>
+  <text x="385" y="113" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#64748B">Unreachable</text>
+  <text x="520" y="113" text-anchor="middle" font-family="monospace" font-size="11" fill="#B91C1C">DENIED (EACCES)</text>
+  <text x="645" y="113" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#64748B">Unreachable</text>
+  <text x="748" y="113" text-anchor="middle" font-family="sans-serif" font-size="11" fill="#64748B">Unreachable</text>
+
+  <rect x="24" y="132" width="772" height="48" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="105" y="161" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#0F172A">Observer (1002)</text>
+  <text x="245" y="161" text-anchor="middle" font-family="monospace" font-size="11" fill="#15803D">ALLOW (ACL)</text>
+  <text x="385" y="161" text-anchor="middle" font-family="monospace" font-size="11" fill="#15803D">ALLOW (EOK)</text>
+  <text x="520" y="161" text-anchor="middle" font-family="monospace" font-size="11" fill="#B91C1C">DENIED (EACCES)</text>
+  <text x="645" y="161" text-anchor="middle" font-family="monospace" font-size="11" fill="#B91C1C">DENIED (EBADF)</text>
+  <text x="748" y="161" text-anchor="middle" font-family="monospace" font-size="11" fill="#B91C1C">DENIED</text>
+
+  <rect x="24" y="180" width="772" height="48" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="105" y="209" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="700" fill="#0F172A">Operator (1003)</text>
+  <text x="245" y="209" text-anchor="middle" font-family="monospace" font-size="11" fill="#15803D">ALLOW (Owner)</text>
+  <text x="385" y="209" text-anchor="middle" font-family="monospace" font-size="11" fill="#15803D">ALLOW (EOK)</text>
+  <text x="520" y="209" text-anchor="middle" font-family="monospace" font-size="11" fill="#15803D">ALLOW (Owner)</text>
+  <text x="645" y="209" text-anchor="middle" font-family="monospace" font-size="11" fill="#15803D">ALLOW (rw only)</text>
+  <text x="748" y="209" text-anchor="middle" font-family="monospace" font-size="11" fill="#B91C1C">EINVAL / ENOTTY</text>
+
+</svg>

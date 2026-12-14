@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="360" viewBox="0 0 780 360" font-family="Roboto, Arial, sans-serif">
+  <rect width="780" height="360" fill="#ffffff"/>
+
+  <!-- terminal 1, wider, because its longest line is longer -->
+  <rect x="6" y="6" width="446" height="348" rx="8" fill="#28323f"/>
+  <rect x="6" y="6" width="446" height="32" rx="8" fill="#3c4655"/>
+  <rect x="6" y="30" width="446" height="8" fill="#3c4655"/>
+  <circle cx="24" cy="22" r="5" fill="#ea4335"/><circle cx="40" cy="22" r="5" fill="#fbbc04"/><circle cx="56" cy="22" r="5" fill="#34a853"/>
+  <text x="249" y="27" font-size="13" font-weight="bold" text-anchor="middle" fill="#ffffff">Terminal 1: your resource manager</text>
+  <g font-family="monospace" font-size="11.5">
+    <text x="18" y="64" fill="#ffffff">$ sudo ./hello</text>
+    <text x="18" y="86" fill="#9aa0a6">hello: channel created</text>
+    <text x="18" y="108" fill="#9aa0a6">hello: tables filled</text>
+    <text x="18" y="130" fill="#9aa0a6">hello: attributes set</text>
+    <text x="18" y="152" fill="#9aa0a6">hello: /dev/hello registered</text>
+    <text x="18" y="174" fill="#9aa0a6">hello: waiting for messages</text>
+    <text x="18" y="196" fill="#9aa0a6">hello: _IO_READ message, replying with 34 bytes</text>
+    <text x="18" y="218" fill="#9aa0a6">hello: _IO_READ message, replying with 0 bytes</text>
+    <text x="18" y="240" fill="#9aa0a6">hello: _IO_WRITE message with 22 bytes: Hello from terminal 2</text>
+    <text x="18" y="262" fill="#9aa0a6">hello: _IO_READ message, replying with 22 bytes</text>
+    <text x="18" y="284" fill="#9aa0a6">hello: _IO_READ message, replying with 0 bytes</text>
+    <text x="18" y="306" fill="#9aa0a6">hello: _IO_WRITE message with 6 bytes: crash</text>
+    <text x="18" y="328" fill="#9aa0a6" xml:space="preserve">segmentation violation     sudo ./hello</text>
+  </g>
+
+  <!-- terminal 2 -->
+  <rect x="460" y="6" width="314" height="348" rx="8" fill="#28323f"/>
+  <rect x="460" y="6" width="314" height="32" rx="8" fill="#3c4655"/>
+  <rect x="460" y="30" width="314" height="8" fill="#3c4655"/>
+  <circle cx="478" cy="22" r="5" fill="#ea4335"/><circle cx="494" cy="22" r="5" fill="#fbbc04"/><circle cx="510" cy="22" r="5" fill="#34a853"/>
+  <text x="637" y="27" font-size="13" font-weight="bold" text-anchor="middle" fill="#ffffff">Terminal 2: you use it here</text>
+  <g font-family="monospace" font-size="11.5">
+    <text x="472" y="64" fill="#ffffff">$ cat /dev/hello</text>
+    <text x="472" y="86" fill="#9aa0a6">Hello from a QNX resource manager</text>
+    <text x="472" y="108" fill="#ffffff">$ echo "Hello from terminal 2" &gt; /dev/hello</text>
+    <text x="472" y="130" fill="#ffffff">$ cat /dev/hello</text>
+    <text x="472" y="152" fill="#9aa0a6">Hello from terminal 2</text>
+    <text x="472" y="174" fill="#ffffff">$ echo "crash" &gt; /dev/hello</text>
+    <text x="472" y="196" fill="#9aa0a6">-bash: echo: write error: No such process</text>
+    <text x="472" y="218" fill="#ffffff">$ cat /dev/thermal</text>
+    <text x="472" y="240" fill="#9aa0a6">54.01</text>
+  </g>
+</svg>

@@ -394,7 +394,7 @@ planner requests running back to back when the service is killed
 killed the service with SIGKILL
 back after 6.2 ms: 1 call failed fast with "service unavailable (restarting?); the next call reconnects", 0 timed out, 0 other errors (0 answered by the old service before it died)
 new service pid 31949, restarts 1, this connection reconnected 1 time
-black box: pid 31935 (v0.6.3) died after 0.3 s, killed by signal 9; in flight: planner for pid 31943; last event 12.7 ms before this start
+black box: pid 31935 (v0.6.3) died after 0.3 s, killed by signal 9; in flight: planner for pid 31943; ...
 froze the service (pid 31949) with SIGSTOP
 back after 507.1 ms: 0 calls timed out against the frozen service, 1 failed fast once it was killed, 0 other errors; new service pid 31954
 black box: pid 31949 (v0.6.3) died after 0.2 s, hung, no heartbeat for 509 ms; ...
@@ -601,6 +601,104 @@ been answering outside its training.
 > received the request, before the model, at the caller's priority; `cat
 > /dev/score/status` shows the same monitor counts.
 
+## Free space on a small target
+Duration: 2:00
+
+A car's computer keeps every version you install until its store is full.
+Remove the ones nothing needs; the service refuses the ones something does:
+
+```sh
+build/linux/scoreai pkg remove my-perception 1.2.0
+build/linux/scoreai pkg remove my-perception 1.0.0
+build/linux/scoreai pkg remove my-perception 1.1.0
+build/linux/scoreai pkg list | grep my-perception
+```
+
+```
+remove: VERSION_IN_USE (refused: it is the active version)
+remove: VERSION_IN_USE (refused: a rollback would select it)
+score-aip: package my-perception 1.1.0 removed from the store (freed 68.6 KiB)
+remove: OK, freed 68.6 KiB
+my-perception  1.0.0        inactive    yes  aip-native-mlp 1.0.0     94d0163904d1bfae
+my-perception  1.2.0        active      yes  aip-native-mlp 1.0.0     94d0163904d1bfae
+```
+
+1.2.0 is what runs, and 1.0.0 is where a rollback would go, so both stay,
+and the reply says which rule kept each one. 1.1.0 is gone, the reply says
+how much space that freed, and the service logged it. The store kept one line about it, its hash: 1.1.0 can be
+registered again, but only with the same bytes, so a version number keeps
+meaning one model even after its files are deleted (this is our upstream
+finding F6, with the rule we propose for it).
+
+## Let a new model prove itself in shadow first
+Duration: 3:00
+
+Signed and fast enough is not the same as right. Before a new version may
+drive, let it ride along: it gets a copy of every request the active version
+answers, runs on a QM worker, never answers, and the service compares the two.
+First make that a rule for `my-perception` (20 compared frames before another
+version may take over), and restart the service so it reads the rule; its
+supervisor does that for you:
+
+```sh
+sed -i 's/^my-perception .*/& shadow_frames=20/' /tmp/codelab/deploy.conf
+build/linux/scoreai crash
+build/linux/scoreai wait
+```
+
+Now a new version, built from the network retrained down to standstill:
+
+```sh
+python3 tools/aipkg.py build --name my-perception --version 1.3.0 \
+    --runtime "aip-native-mlp>=1.0.0" \
+    --model models/src/perception-1.1.0/perception.aipw \
+    --input "scan:float32:1,65" --output "scores:float32:1,4" \
+    --rollback-min 1.0.0 --key /tmp/codelab/keys/me.key \
+    --out /tmp/codelab/pkgs/my-perception-1.3.0
+build/linux/scoreai pkg register /tmp/codelab/pkgs/my-perception-1.3.0
+build/linux/scoreai pkg verify my-perception 1.3.0
+build/linux/scoreai pkg activate my-perception 1.3.0
+build/linux/scoreai pkg shadow my-perception 1.3.0
+```
+
+```
+...
+registered my-perception 1.3.0
+verify: OK
+activate: SHADOW_PENDING (refused: 1.3.0 has not run in shadow beside 1.2.0; its rule asks for 20 frames)
+shadow: OK, watching: my-perception 1.3.0 runs on copies of 1.2.0's requests and never answers
+```
+
+The rule refused it before it had shown anything. Drive 25 scans through the
+active 1.2.0, from standing still to 20 m/s, then ask how the shadow did:
+
+```sh
+for v in 0 2 5 10 20; do for d in 5 10 20 40 80; do
+    build/linux/scoreai perceive -m my-perception $d $v > /dev/null
+done; done
+sleep 0.2
+build/linux/scoreai pkg shadow my-perception
+build/linux/scoreai pkg activate my-perception 1.3.0
+```
+
+```
+shadow my-perception 1.3.0 beside 1.2.0, watching
+  compared 25 frames: ... agree (...), ... differ; 0 dropped, 0 not finished, 0 queued
+...
+  rows: 1.2.0's answer; columns: 1.3.0's
+...
+activate: OK
+```
+
+Every one of the 25 requests was answered by 1.2.0 at its usual speed; 1.3.0
+saw each of them afterwards, on a QM worker, and the table shows where the
+two disagree (rows: what 1.2.0 said; columns: what 1.3.0 would have said).
+Here 1.3.0 differs at standstill and walking pace, the speeds it was retrained
+for. With 20 frames compared, the rule let it take over, and it stopped
+watching. The first version of a model and a rollback are never held back.
+The shadow lives in the service's memory, so a crash ends it and a new one
+starts from zero: evidence is gathered again, never assumed.
+
 ## Recap and Next Steps
 Duration: 1:00
 
@@ -610,8 +708,9 @@ deadline with a partial answer, watched modified packages being refused,
 upgraded and rolled back, restricted who may run models, read what each
 model costs and the priority it ran at, crashed and froze the service
 without losing the session, read its black box, closed the safety lane to
-an app that may still use the LLM, and shipped a model that says what it
-was trained on.
+an app that may still use the LLM, shipped a model that says what it was
+trained on, freed space without losing the way back, and made a new version
+prove itself in shadow before it could drive.
 
 **Next:** read [ARCHITECTURE.md](https://github.com/DhairyaPatel-Devloper/score-aip-qnx/blob/main/docs/ARCHITECTURE.md) for how deferred replies and
 unblock pulses fit together, and train your own perception model with

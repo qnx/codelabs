@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 250" width="820" height="250" role="img" aria-labelledby="t d">
+  <title id="t">Stage A Legacy Resource Manager Trust Boundary</title>
+  <desc id="d">Stage A exposes 0666 device permissions and executes control devctl commands without checking caller identity or open flags.</desc>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1F2937"/>
+    </marker>
+    <marker id="arr-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#B91C1C"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#15803D"/>
+    </marker>
+  </defs>
+  <rect width="820" height="250" fill="#F8FAFC" rx="8"/>
+  
+  <text x="410" y="30" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="700" fill="#991B1B">Stage A (Legacy): Broken Trust Boundary</text>
+  <rect x="28" y="56" width="200" height="130" rx="8" fill="#FEF2F2" stroke="#B91C1C" stroke-width="2"/>
+  <text x="128" y="84" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="700" fill="#7F1D1D">Unprivileged Client</text>
+  <text x="128" y="108" text-anchor="middle" font-family="monospace" font-size="12" fill="#1F2937">Guest (UID 1001)</text>
+  <text x="128" y="130" text-anchor="middle" font-family="monospace" font-size="12" fill="#1F2937">open(O_RDONLY)</text>
+  <text x="128" y="152" text-anchor="middle" font-family="monospace" font-size="12" fill="#B91C1C">claimed_uid=1003</text>
+
+  <rect x="295" y="56" width="230" height="130" rx="8" fill="#FFFBEB" stroke="#B45309" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="410" y="84" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="700" fill="#78350F">Layer 1: resmgr_attach()</text>
+  <text x="410" y="108" text-anchor="middle" font-family="monospace" font-size="12" fill="#1F2937">0:0 crw-rw-rw- (0666)</text>
+  <text x="410" y="134" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#B91C1C">No secpol policy</text>
+  <text x="410" y="156" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#B91C1C">open() succeeds for anyone</text>
+
+  <rect x="592" y="56" width="200" height="130" rx="8" fill="#FEF2F2" stroke="#B91C1C" stroke-width="2"/>
+  <text x="692" y="84" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="700" fill="#7F1D1D">Layer 2: io_devctl()</text>
+  <text x="692" y="108" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#B91C1C">No ConnectClientInfoExt()</text>
+  <text x="692" y="130" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#B91C1C">Ignores ocb-&gt;ioflag</text>
+  <text x="692" y="154" text-anchor="middle" font-family="monospace" font-size="12" font-weight="700" fill="#991B1B">CONTROL: OK (VULN)</text>
+
+  <line x1="228" y1="120" x2="292" y2="120" stroke="#B91C1C" stroke-width="2.5" marker-end="url(#arr-red)"/>
+  <line x1="525" y1="120" x2="589" y2="120" stroke="#B91C1C" stroke-width="2.5" marker-end="url(#arr-red)"/>
+  <text x="410" y="220" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#7F1D1D">Observed on QNX 8.0: Guest (1001) opened O_RDONLY and set setpoint_rpm=3100.</text>
+
+</svg>

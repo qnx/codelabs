@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Our own service launcher, run from the boot image. -->
+<SLM:system>
+  <SLM:component name="ham">
+    <SLM:command>/proc/boot/ham</SLM:command>
+    <SLM:waitfor wait="pathname">/proc/ham</SLM:waitfor>
+  </SLM:component>
+  <SLM:component name="count">
+    <SLM:depend>ham</SLM:depend>
+    <SLM:command>/proc/boot/count</SLM:command>
+    <SLM:args>-w</SLM:args>
+    <SLM:repair backoff="1">restart</SLM:repair>
+  </SLM:component>
+</SLM:system>

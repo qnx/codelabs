@@ -69,6 +69,8 @@ Each `verify.sh` itself takes 10–25 seconds. The rest of the hands-on time is 
 
 **Tested with:** QNX SDP 8.0 (qcc 12.2.0) on an Apple M3 Mac, QEMU 11.1.4 (TCG), SDP inside an Ubuntu 22.04 x86_64 Docker container. The Linux instructions use the same commands we ran in that container. **We have not run the Windows route ourselves**; it is marked where it applies.
 
+**Run records:** [runs/](https://github.com/Adhiraj36/qnx8-self-healing-ipc-codelab/tree/main/runs) keeps the logs of two full runs of every step, the one shown here and a later one. `runs/recheck.sh` judges them with the same checks, no QNX needed; both pass all 30.
+
 ### Get the code
 
 All the code, the `verify.sh` scripts and the README this codelab is generated from are in [Adhiraj36/qnx8-self-healing-ipc-codelab](https://github.com/Adhiraj36/qnx8-self-healing-ipc-codelab). [FaultLab](https://github.com/Adhiraj36/faultlab) is the companion project: the same techniques as a fault-injection dashboard and CI gate.
@@ -103,6 +105,7 @@ The settings are environment variables, and all of them are optional:
 | `QNX_ARCH` | `aarch64le` | `x86_64` if your QNX target is x86 |
 | `QNX_DOCKER` | *(unset)* | container holding the SDP, for hosts without `qcc` (macOS) |
 | `QNX_SDP` | `~/qnx800` | SDP folder inside that container |
+| `QNX_LOG` | *(unset)* | re-check a saved `verify.log` instead: no build, no QNX target ([run records](https://github.com/Adhiraj36/qnx8-self-healing-ipc-codelab/tree/main/runs)) |
 
 **Quick start**, if you already have a QNX 8.0 ARM64 VM answering ssh on port 2222:
 

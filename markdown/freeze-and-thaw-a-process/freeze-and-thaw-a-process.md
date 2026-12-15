@@ -19,7 +19,8 @@ What is a running process made of, and how much of it can you get hold of from o
 this codelab you find out by taking one apart. You write a small debugger that stops a
 process and shows where its threads are. Then you freeze `awk`, the one that is on the
 target, while it waits for its 101st line of input, and continue that one moment three
-times with different input. At the end you move a running program from one QNX machine to
+times with different input. You do the same with a program of your own and change its memory
+from outside. At the end you move a running program from one QNX machine to
 another without restarting it.
 
 The tool that does the freezing is [Thaw](https://github.com/flip18731/thaw), a
@@ -31,6 +32,7 @@ entirely in user space. The programs it freezes are not modified and do not coop
   and `devctl()`
 * What a thread looks like that is blocked in a kernel call, and why it can be continued
 * Why a stopped process is not frozen in time
+* How to change a variable in a running program, and what an image keeps
 * What belongs to a process (threads, memory, channels, timers, file descriptors) and what
   does not
 * How a process can be rebuilt although QNX has no call that creates a thread in another
@@ -44,7 +46,7 @@ entirely in user space. The programs it freezes are not modified and do not coop
 * A host with a bash shell: Linux, or Windows with Git Bash.
 * An ssh key pair (`ssh-keygen -t ed25519`).
 * Some C. You should know what a thread and a file descriptor are.
-* About 70 minutes.
+* About 80 minutes.
 
 ### How this codelab was tested
 
@@ -56,7 +58,8 @@ entirely in user space. The programs it freezes are not modified and do not coop
 | Toolchain | `qcc -Vgcc_ntox86_64` and GNU make from the SDP |
 
 I ran the steps from "Get the code and build it" to the end on 15 Dec 2026, on two virtual
-machines that were already running. The expected output blocks are copied from those runs.
+machines that were already running. The step "Your turn" was added later that day and run on a
+third one, started for it from the same image. The expected output blocks are copied from those runs.
 Process ids, addresses and times will differ on your machine. I did not build the image
 again for this codelab, and I did not run the Linux commands for starting QEMU; they are
 given for completeness.
@@ -546,6 +549,195 @@ exit
 ```
 
 **Checkpoint:** you have seen `101 3 ALARM` from a process that read one line.
+
+---
+
+## Your turn: change a program's memory, then bring the old moment back
+Duration: 10:00
+
+`awk` was somebody else's program. Now freeze one of your own, and change it from outside
+with a tool of your own. The question behind it: what exactly does the image keep?
+
+### Write the patient
+
+On the host, save this as `fuse.c` in the `thaw` folder. It counts down one per second from
+1000 and prints `BOOM` at zero, so it would take almost 17 minutes:
+
+```c
+#include <stdio.h>
+#include <unistd.h>
+
+static volatile int left = 1000;                     /* seconds to go */
+
+int main(void) {
+    printf("fuse: pid %d, left is at %#lx\n", getpid(), (unsigned long)&left);
+    fflush(stdout);
+    for (; left > 0; left--) sleep(1);
+    printf("fuse: BOOM (pid %d)\n", getpid());
+    return 0;
+}
+```
+
+### Write the tool
+
+`peek` only read. The same file can also be written: `pwrite64()` on `/proc/<pid>/as` changes
+the memory of the process. Save this as `poke.c`. It shows the integer at an address and, if
+you give it a new value, replaces it:
+
+```c
+#include <devctl.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include <sys/neutrino.h>
+#include <sys/procfs.h>
+
+int main(int argc, char **argv) {
+    char path[64];
+    procfs_status st;
+    procfs_run run;
+    uint32_t flag = _DEBUG_FLAG_RLC;                 /* run on last close, as in peek */
+    int e, value;
+
+    if (argc < 3) { fprintf(stderr, "usage: poke PID ADDRESS [NEW VALUE]\n"); return 2; }
+    snprintf(path, sizeof path, "/proc/%s/as", argv[1]);
+    off64_t addr = strtoull(argv[2], NULL, 0);
+
+    int fd = open(path, O_RDWR);
+    if (fd == -1) { perror(path); return 1; }
+    devctl(fd, DCMD_PROC_SET_FLAG, &flag, sizeof flag, 0);
+    if ((e = devctl(fd, DCMD_PROC_STOP, &st, sizeof st, 0)) != EOK) {
+        fprintf(stderr, "stop: %s\n", strerror(e));
+        return 1;
+    }
+
+    if (pread64(fd, &value, sizeof value, addr) != sizeof value) { perror("read"); return 1; }
+    printf("poke: %d", value);
+    if (argc > 3) {
+        value = atoi(argv[3]);
+        if (pwrite64(fd, &value, sizeof value, addr) != sizeof value) { perror("write"); return 1; }
+        printf(" -> %d", value);
+    }
+    printf("\n");
+
+    memset(&run, 0, sizeof run);
+    devctl(fd, DCMD_PROC_RUN, &run, sizeof run, 0);
+    close(fd);
+    return 0;
+}
+```
+
+The stop around the access keeps the program from counting down between the read and the write.
+
+Build both, copy them over and log in again:
+
+```bash
+qcc -Vgcc_ntox86_64 -O2 -Wall -o fuse fuse.c
+qcc -Vgcc_ntox86_64 -O2 -Wall -o poke poke.c
+tpush fuse poke
+tssh
+```
+
+### Look into it, and keep the moment
+
+On the target:
+
+```bash
+cd /data/thaw
+./fuse &
+```
+
+Expected output:
+
+```
+fuse: pid 978968, left is at 0x1706156008
+```
+
+Put the address that *your* run prints into a variable, look at the counter, and freeze the
+program. Without `-k` it runs on:
+
+```bash
+at=0x1706156008
+./poke $(pidin -p fuse -F %a | tail -1) $at
+./thaw freeze -o fuse.thaw fuse
+```
+
+Expected output:
+
+```
+poke: 995
+thaw: froze fuse (pid 978968): 1 thread(s), 88 KB of memory in 22 pages, held for 212.9 ms; image fuse.thaw (99 KB); it runs on
+```
+
+### Shorten the fuse
+
+```bash
+./poke $(pidin -p fuse -F %a | tail -1) $at 3
+```
+
+Expected output, the second line a few seconds later:
+
+```
+poke: 992 -> 3
+fuse: BOOM (pid 978968)
+```
+
+The program never noticed. It found a 3 in its own variable and went on from there. Wait for
+the `BOOM` before you go on.
+
+### Bring the old moment back
+
+Before you type the next command: the process has ended, and the last value in its memory was
+zero. What will the counter of the restored one be?
+
+```bash
+./thaw restore fuse.thaw &
+```
+
+Wait until it reports the new process, then look at the same address as before:
+
+```bash
+./poke $(pidin -p fuse -F %a | tail -1) $at
+```
+
+Expected output:
+
+```
+thaw: fuse continues as pid 1056793 (was pid 978968 on qnxdev, frozen 8.5 s ago)
+poke: 991
+```
+
+It goes on from the moment of the freeze. Your 3 is not in it, because the image is a copy and
+you changed the original afterwards. And the address still fits, although this is a new process
+with a new id: Thaw puts the memory back where it was. It has to, because the program's own
+pointers hold these addresses.
+
+Shorten this one too, wait for its `BOOM`, clean up and leave the target:
+
+```bash
+./poke $(pidin -p fuse -F %a | tail -1) $at 3
+sleep 5
+rm -f fuse.thaw
+exit
+```
+
+Expected output:
+
+```
+poke: 988 -> 3
+fuse: BOOM (pid 1056793)
+```
+
+**Checkpoint:** you have seen two `BOOM` lines with two process ids, from a program that you
+started once.
+
+> aside positive
+>
+> Want to go further? Freeze `fuse` *after* you have shortened it to 60, and predict what the
+> restored process shows.
 
 ---
 

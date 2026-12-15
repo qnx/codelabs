@@ -323,6 +323,8 @@ Duration: 2:00
 
 Point any VNC viewer at your Pi's address, port `5901`, and log in with your VNC password. You should see the Pi's monitor, with the OpticNerve launcher on it.
 
+![The OpticNerve launcher on the Pi 5, as a VNC viewer shows it: the image's apps, the demo panel and the power panel](launcher.png)
+
 - The agent draws its own pointer arrow in your viewer, exactly where your clicks land.
 - Click a tile to open an app.
 - Your laptop keeps Alt+Tab for itself, so the launcher's hint line gives you a chord instead. To switch apps on the Pi, hold **Q** and tap **N**. To close the selected app, hold **Q** and **N**, then press **X**.
@@ -351,6 +353,8 @@ Duration: 6:00
     - a counter;
     - a lamp;
     - a text line.
+
+    ![The demo panel, fresh: count 0, the lamp green, an empty text line, and the +1, Reset and Lamp buttons](demo-panel.png)
 
     It closes itself after 600 seconds. The launcher has a tile for it too, but a test starts it over SSH so that it begins from a known state (count 0, lamp green, no text), whatever ran on the Pi before. You can keep a VNC viewer open to watch: the viewer and the test take turns at the Pi's input. Leave the viewer's mouse alone while the test runs, though, because moving it moves the Pi's pointer under the test.
 
@@ -404,6 +408,9 @@ The demo video's test was written in the OculiX IDE: you capture pictures of the
     ```
 
     The IDE opens on its welcome page, with a menu bar down its left side (**File**, **Edit**, **Run**, **View**, **Tools**, **VNC**).
+
+    ![The OculiX IDE (QTB-11) on its welcome page, with its menu down the left side](ide-welcome.png)
+
 4. Open a viewer on the Pi from the IDE: **VNC > Configure viewer...**, then **Add**. Give it a **Name** (`Pi`), set **VNC host** to your Pi's address and **VNC port** to `5901`, leave **Password** empty (the viewer asks for it), and click **Open viewer**. Type your VNC password. The viewer shows the demo panel. Next time, **VNC > Open Pi** opens it straight away.
 5. Open the test: **Open script** on the welcome page (Ctrl+O), and choose the `MyFirst.sikuli` folder.
 6. Record the test. In the viewer, click **+1** three times so that the counter shows 3. Then, in the IDE, replace the line `pass` with these lines, capturing each picture where the line has `<capture>`: put the cursor there, choose **Tools > Capture** (Ctrl+Shift+2), and drag a box around that part of the viewer.
@@ -617,6 +624,8 @@ Two power panels show it: one on the Pi's screen, one on your laptop. Each can h
 
 4. Open the Pi's power panel: click the **Power Panel** tile on the OpticNerve launcher, from the Pi's mouse or a VNC viewer. Until the manager is running, the tile is greyed out and does nothing: it says **Initializing** for the first two minutes after boot, and **Manager Off** whenever the manager isn't running. It shows the clock, the mode, the throttle state, the temperature, the core voltage and the fan, a bar per CPU and a two-minute graph. Click a level to hold it, and **Auto** to give the choice back to the manager. Closing the panel with the **X** at its top right also ends its hold.
 
+    ![The Pi's power panel in Auto, stepping down from 2400 MHz after a 30-second load](power-panel.png)
+
 5. Open the power panel on your laptop. It needs Python with tkinter (in the python.org installer on Windows and macOS; `sudo apt install python3-tk` on Ubuntu) and an SSH key the Pi accepts, because it keeps one SSH session open to the Pi. If you don't have a key yet:
 
     ```bash
@@ -631,6 +640,8 @@ Two power panels show it: one on the Pi's screen, one on your laptop. Each can h
     ```
 
     It runs `dvfs_hold -serve` on the Pi over that session. A level you hold from it ends when you close the window or the connection drops. `--sim` shows the panel with a simulated Pi, with no connection.
+
+    ![The laptop's power panel, connected to the Pi](laptop-power-panel.png)
 
 > aside positive
 >

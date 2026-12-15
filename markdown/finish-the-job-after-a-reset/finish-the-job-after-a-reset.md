@@ -274,7 +274,8 @@ cp src/policy/slm-count.xml counter/
 cp src/policy/ifs_start.custom counter/local/snippets/
 cp src/policy/count.secpol counter/
 cd counter
-mkqnximage --noprompt --force --type=qemu --arch=x86_64 --graphics=no --secpol=secure --policy=$(pwd)/count.secpol --build
+mkqnximage --noprompt --force --type=qemu --arch=x86_64 --graphics=no \
+    --secpol=secure --policy=$(pwd)/count.secpol --build
 ```
 
 The third, `count.secpol`, was recorded rather than written by hand. Building with `--secpol=open` runs

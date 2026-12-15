@@ -146,7 +146,9 @@ Duration: 30:00
 ### Set up the laptop
 
 1. Install the QNX Software Center and the QNX SDP 8.0 with your license, following [Install the QNX SDP](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.qnxsdp.quickstart/topic/install_host.html).
-2. Install Git (with Git Bash on Windows), Python 3 and Java 17 or newer from the links in the parts list. Open Git Bash (or a terminal on Linux or macOS) and check them:
+2. Install Git (with Git Bash on Windows), Python 3 and Java 17 or newer from the links in the parts list. Open Git Bash (or a terminal on Linux or macOS) and check them.
+
+    Run these checks, and every command from here on unless a step says otherwise, **on the laptop**, not on the Pi. If your terminal is still logged in to the Pi from the last step, its prompt shows `qnxuser@qnxpi`: type `exit` first, so that the prompt shows your laptop's name again.
 
     ```bash
     git --version
@@ -154,6 +156,19 @@ Duration: 30:00
     java -version
     ssh -V
     ```
+
+    Each prints a version; yours may be newer. On our Windows laptop:
+
+    ```console
+    git version 2.56.0.windows.2
+    Python 3.14.7
+    openjdk version "25.0.4" 2026-07-21 LTS
+    OpenJDK Runtime Environment Temurin-25.0.4+7 (build 25.0.4+7-LTS)
+    OpenJDK 64-Bit Server VM Temurin-25.0.4+7 (build 25.0.4+7-LTS, mixed mode, sharing)
+    OpenSSH_10.5p1, OpenSSL 3.5.9 29 Sep 2026
+    ```
+
+    If one says `command not found`, install that one and open a new Git Bash window. Java must be 17 or newer.
 
 3. Clone the repository:
 

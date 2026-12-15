@@ -78,7 +78,8 @@ Make a project folder and copy the files in:
 mkdir -p counter/bin counter/local/snippets
 cp src/snippets/ifs_files.custom src/snippets/ifs_start.custom counter/local/snippets/
 cp src/slm-count.xml counter/
-qcc -Vgcc_ntox86_64 -Wall -D_QNX_SOURCE -DWITH_HAM src/count.c -o counter/bin/count -lham
+qcc -Vgcc_ntox86_64 -Wall -D_QNX_SOURCE -DWITH_HAM \ -o counter/bin/count -lham
+    src/count.c -o counter/bin/count -lham
 ```
 
 `ifs_files.custom` adds the programs and the launch file to the boot image:
@@ -237,7 +238,8 @@ heartbeat stops:
 
 ```c
 ham_entity_t *self = ham_attach_self("count", HAMHBEATMIN, 2, 3, 0);
-ham_condition_t *hung = self ? ham_condition(self, CONDHBEATMISSEDHIGH, "hung", 0) : NULL;
+ham_condition_t *hung =
+    self ? ham_condition(self, CONDHBEATMISSEDHIGH, "hung", 0) : NULL;
 ham_action_notify_signal(hung, "kill", ND_LOCAL_NODE, getpid(), SIGKILL, 0, 0, 0);
 /* ... then, in the loop */
 ham_heartbeat();

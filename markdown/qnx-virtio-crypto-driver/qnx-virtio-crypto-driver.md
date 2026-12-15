@@ -18,7 +18,7 @@ Duration: 2:00
 In this codelab you build and run `devc-vcrypto`, a QNX OS 8.0 device driver for the
 virtio-crypto device that QEMU emulates, so you need no special hardware. Then you read the
 driver step by step, in the order a driver needs its pieces, and check each piece on the
-running system. At the end you kill the driver in the middle of a request and watch the
+running system. You also write a small client and extend the driver yourself. At the end you kill the driver in the middle of a request and watch the
 application keep going.
 
 ### What you'll learn
@@ -28,6 +28,7 @@ application keep going.
 * How to handle interrupts in an interrupt service thread with `InterruptAttachThread()` / `InterruptWait()`,
   with MSI-X vectors from the PCI server or with the interrupt line
 * How to publish a `/dev` node as a resource manager with per-client state
+* How to extend the driver and prove that it cleans up after a client that was killed
 * How priority inheritance through message passing looks in a driver
 * How to drop privileges with `procmgr_ability()`
 * How to make a driver restartable and test it by crashing it
@@ -40,7 +41,7 @@ application keep going.
 * QEMU 7 or newer with the `virtio-crypto-pci` device (part of the standard QEMU build).
 * A host with a bash shell: Linux, or Windows with Git Bash.
 * An ssh key pair (`ssh-keygen -t ed25519`).
-* About 100 minutes.
+* About 110 minutes.
 
 ### How this codelab was tested
 
@@ -51,12 +52,14 @@ application keep going.
 | Host | Windows 11 with Git Bash and PowerShell |
 | Toolchain | `qcc -Vgcc_ntox86_64` from the SDP, GNU make from the SDP |
 
-Every command in this codelab was run from scratch on that setup on 11 Dec 2026, and every
+Except for the later additions named below, every command in this codelab was run from scratch
+on that setup on 11 Dec 2026, and every
 "expected output" block is copied from a run. The driver got MSI-X support on 14 Dec 2026.
 The build output, the status page and the log in "Start the driver", the MSI-X part of the
 interrupt step, and the steps "Watch the driver while it works" and "Put the device behind
 /dev/crypto" are from that day, from a second QNX 8.0.0 x86_64 image under the same QEMU
-settings; the other blocks are from 11 Dec. Process ids, times and counters will differ
+settings. The step "Your turn" was added and run on 15 Dec 2026 under QEMU 11.1.0 with 256 MB of
+memory. The other blocks are from 11 Dec. Process ids, times and counters will differ
 on your machine. The Linux commands are given for completeness; I did not run them.
 
 ---
@@ -703,6 +706,111 @@ client's request ran at, and `vcadv prio` checks it with a client at 30 and one 
 [PASS] P2 client at priority 7: measured driver thread priority 7: requests ok=y, sent at 7, driver thread ran at 7
 summary: 2 pass, 0 fail
 ```
+
+---
+
+## Your turn: kill a client and count what it left behind
+Duration: 10:00
+
+**Goal:** write a client that dies without cleaning up, and extend the driver so that its
+status page shows what it cleaned up for that client.
+
+### Write the client
+
+On the host, create `tools/vccrash.c` in the repository. It opens three device sessions and then
+kills itself, so none of its own clean-up code can run:
+
+```c
+#include <devctl.h>
+#include <fcntl.h>
+#include <signal.h>
+#include <stdio.h>
+#include <string.h>
+#include "../include/vcrypto.h"
+
+int main(void)
+{
+    int fd = open("/dev/vcrypto", O_RDWR);
+    if (fd == -1) { perror("/dev/vcrypto"); return 1; }
+    for (int i = 1; i <= 3; i++) {
+        vcrypto_session_t s = { .algo = VCRYPTO_CIPHER_AES_CBC, .op = VCRYPTO_OP_ENCRYPT, .keylen = 16 };
+        int rc = devctl(fd, DCMD_VCRYPTO_SESSION_CREATE, &s, sizeof(s), NULL);
+        printf("session %d: %s\n", i, strerror(rc));
+    }
+    fflush(stdout);
+    raise(SIGKILL);
+}
+```
+
+The key is all zeros, which is fine for a test that never encrypts anything. `devctl()` returns
+the error number itself; it does not set `errno`.
+
+### Extend the driver
+
+The driver destroys these sessions in `ocb_free()`, but its status page does not say so. Add a
+counter in `driver/main.c`. Lines with a `+` are new, and the line with a `-` is replaced:
+
+```diff
++static unsigned g_reclaimed;        /* sessions freed because their client went away */
++
+ static void ocb_free(IOFUNC_OCB_T *o)
+ {
+…
+     if (ocb->nsess) {
++        g_reclaimed += ocb->nsess;
+         log_info("client closed: destroyed %u session(s)", ocb->nsess);
+     }
+```
+
+and, further down in `status_text()`, a line for it:
+
+```diff
+         "sessions open  : %u\n"
++        "reclaimed      : %u\n"
+         "requests       : %llu\n"
+…
+-        g_dev.sessions_open, (unsigned long long)g_dev.requests,
++        g_dev.sessions_open, g_reclaimed, (unsigned long long)g_dev.requests,
+```
+
+The counter needs no lock: one thread runs the dispatch loop, so `ocb_free()` and the `read()`
+that builds the status page never run at the same time.
+
+### Build and try it
+
+On the host, in the repository. `deploy` stops the running driver before it copies the new one:
+
+```bash
+scripts/dev.sh build
+. scripts/env.sh
+qcc -Vgcc_ntox86_64 -O2 -Wall -Wextra -D_QNX_SOURCE -o build/x86_64/vccrash tools/vccrash.c
+scripts/dev.sh deploy
+```
+
+Before you run it: how many sessions will be open after the client died, and what will the new
+line say? Then check on the target:
+
+```
+# cd /tmp/vc
+# chmod +x vccrash
+# ./devc-vcrypto -U 100:100 -G 101
+# ./vccrash
+session 1: No error
+session 2: No error
+session 3: No error
+Killed 
+# grep -E "^(sessions|reclaimed)" /dev/vcrypto
+sessions open  : 0
+reclaimed      : 3
+```
+
+The client never closed anything. The kernel closed its descriptor when the process died, the
+resource manager library called `ocb_free()`, and the driver gave the three sessions back to the
+device. Run `./vccrash` again and the count goes to 6.
+
+**Checkpoint:** `sessions open : 0` and `reclaimed : 3` after the first run. The remaining steps
+work with your extended driver. To go back to the original, run `git checkout driver/main.c` on
+the host, then build and deploy again.
 
 ---
 

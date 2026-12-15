@@ -80,7 +80,7 @@ The parts list below says where to get each item. The next step, **Get the tools
 | OpticNerve | this codelab's source | [github.com/davidyoung8196504567-sudo/OpticNerve](https://github.com/davidyoung8196504567-sudo/OpticNerve) |
 | A VNC viewer | optional, to watch the Pi's screen from your laptop | for example [TigerVNC](https://tigervnc.org/) |
 
-**Optional, for the last step**
+**Optional, for the step "Going further: a Claude session that watches your tests"**
 
 | Item | Where to get it |
 |---|---|

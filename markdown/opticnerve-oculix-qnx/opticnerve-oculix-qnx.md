@@ -427,6 +427,9 @@ The demo video's test was written in the OculiX IDE: you capture pictures of the
     ```
 
     One capture per line: the IDE names each picture after the word before the `=` (`reset.png` and so on).
+
+    ![The OculiX IDE with MyFirst.py open: the three captures shown in the script, Reset, +1 and the counter showing 3](ide-test.png)
+
 7. Click **RESET** in the viewer, save (**File > Save**, Ctrl+S), take your hand off the viewer's mouse, and choose **Run > Run** (Ctrl+R). The pointer moves on the Pi's screen as a hand would: RESET, +1 three times, RESET. The IDE's message area ends with:
 
     ```console

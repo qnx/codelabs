@@ -35,7 +35,7 @@ You need no Raspberry Pi, no breadboard and no sensor. You run QNX's [Raspberry 
 ### What you will do
 1. Meet the virtual board: the processes and paths behind it
 2. Blink an LED and press a button
-3. Read a light sensor and change what it sees
+3. Read a light sensor and change what it sees, then plant a bug in its program and watch the check catch it
 4. Unplug a sensor and add electrical noise
 5. Fix the temperature sample and prove the fix with a test
 6. Crash a driver, then freeze one and find who is waiting for whom
@@ -224,7 +224,7 @@ tools/ghost set btn1 click 120
 ```
 
 ## Read a sensor
-Duration: 4:00
+Duration: 7:00
 
 ```bash
 tools/ghost start light-sensor-bh1750
@@ -234,6 +234,29 @@ tools/ghost tty /data/ghostboard/samples/light-sensor-bh1750
 The program prints `lux: 300`. Move the **light** slider in the browser and the number changes. The page's log shows what crossed the bus, for example `i2c1 0x23 light: read [01 68]`. The sensor reports 1.2 counts per lux, so 0x0168 = 360 counts = 300 lux.
 
 ![The BH1750 light sensor on the bench, with its slider, and the I2C transfers in the log](bench-light.png)
+
+### Break the program, not the hardware
+
+A test bench is useful only if a wrong program fails on it. Plant a bug that is easy to make: leave the datasheet's 1.2 factor out of QNX's light sensor sample. Build it the way `make samples` builds QNX's samples, and put it on the target in place of the real one:
+
+```bash
+mkdir -p work
+sed 's|return lux / 1.2;|return lux;|' third_party/hcs/light-sensor-bh-1750/c/src/light-sensor-bh-1750.c \
+    > work/light-sensor-bh1750.c
+qcc -Vgcc_ntox86_64 -O1 -Ithird_party/hcs/common/rpi_i2c/public \
+    -o work/light-sensor-bh1750 work/light-sensor-bh1750.c third_party/hcs/common/rpi_i2c/rpi_i2c.c
+tools/ghost put work/light-sensor-bh1750
+tests/conformance/run.py light-sensor-bh1750
+```
+
+The check fails: it sets the light to 300 lux and waits for `lux: 300`, and the program prints `lux: 360`. Put QNX's sample back, and the check passes again:
+
+```bash
+tools/ghost put build/x86_64/samples/light-sensor-bh1750
+tests/conformance/run.py light-sensor-bh1750
+```
+
+`tests/conformance/plant.py` does this for 18 bugs in 17 of QNX's samples, from a part on the wrong pin to a register at the wrong address. GhostBoard's checks catch 17. The one they miss reads distances 0.9 % short, inside the ultrasonic check's 3 cm.
 
 ## Break the hardware
 Duration: 5:00

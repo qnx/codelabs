@@ -185,7 +185,7 @@ Duration: 30:00
 
     It ends with `Successfully installed ...`, or `Requirement already satisfied: ...` for each package you already have. Two other lines are normal and need nothing from you: `Defaulting to user installation because normal site-packages is not writeable`, and a `[notice]` that a newer pip is available.
 
-5. Download OculiX: the API jar of build QTB-11 for your laptop's system, from the [OculiX QTB-11 release](https://github.com/davidyoung8196504567-sudo/OpticNerve/releases/tag/qtb-11). It is a development build of OculiX 5.0.0 (not an official OculiX release), the one the demo video was made with, and it carries the TigerVNC client inside, so it is the only jar you need. The first 12 digits of its SHA-256 are in its name:
+5. Download OculiX: the API jar of build QTB-11 for your laptop's system, from the [OculiX QTB-11 release](https://github.com/davidyoung8196504567-sudo/OpticNerve/releases/tag/qtb-11). It is a development build of OculiX 5.0.0 (not an official OculiX release; its source is the [`qtb-11` branch](https://github.com/davidyoung8196504567-sudo/Oculix/tree/qtb-11) of David Young's OculiX fork), the one the demo video was made with, and it carries the TigerVNC client inside, so it is the only jar you need. The first 12 digits of its SHA-256 are in its name:
 
     | System | Jar | SHA-256 |
     |---|---|---|

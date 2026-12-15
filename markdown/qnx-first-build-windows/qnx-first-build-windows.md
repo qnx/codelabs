@@ -418,6 +418,8 @@ Contact your support person for more info.
 
 **Cause:** Windows 11 **Smart App Control** (or a company application-control policy) refused to start that tool. On the test PC it blocked the x86-64 assembler and linker, but not the Arm ones, which is why this codelab builds for `gcc_ntoaarch64le`.
 
+Why only some files? According to Microsoft's [Smart App Control FAQ](https://support.microsoft.com/en-us/windows/smart-app-control-frequently-asked-questions-285ea03d-fa88-4d56-882e-6698afdb7003), Windows first asks Microsoft's cloud service whether a program is safe. If the service can't decide, it allows the program only if it has a valid digital signature. The QNX host tools on the test PC have no digital signature, so each one is allowed or blocked depending on that cloud decision.
+
 The same block can also hit a **DLL** instead of a program. Later the same day, the x86-64 linker was allowed to start, but the build still failed with:
 
 ```
@@ -436,7 +438,7 @@ Smart App Control decides file by file, and its decisions can change over time, 
 
 > aside negative
 >
-> Smart App Control is a Windows security feature that stops untrusted programs from running. This codelab does **not** recommend turning it off to get a build working. Turning it off lowers protection for every program on your PC, not just QNX, and on many Windows 11 versions it cannot be turned back on without resetting Windows. If one target is blocked, use another target, or ask your IT team for help.
+> Smart App Control is a Windows security feature that stops untrusted programs from running. This codelab does **not** recommend turning it off to get a build working. Turning it off lowers protection for every program on your PC, not just QNX. Microsoft notes that recent Windows updates let you turn it back on without reinstalling Windows, but your PC is less protected for as long as it is off. If one target is blocked, use another target, or ask your IT team for help.
 
 ### Bonus: reading a compiler error
 
@@ -525,6 +527,4 @@ QNX FirstBuild:
 
 Like this codelab, QNX FirstBuild cross-compiles only. It does not run programs on a QNX target.
 
-<!-- TODO before publishing: replace the line below with the public GitHub repository URL,
-     for example as a Markdown link. Do not publish this page with the placeholder. -->
 **Repository:** https://github.com/raseenaanwar/qnxfirstbuild

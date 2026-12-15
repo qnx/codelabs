@@ -556,7 +556,7 @@ screen saved: demo-out/stop-path-1_alert.png
 end 09:55:39 UTC; STOPPED ON ALERT; test exit 143
 ```
 
-To try it yourself, follow QNX's codelab on your Pi. It opens the Developer Desktop, which has a tile on the OpticNerve launcher. Then describe to Claude what your tests run and what should never happen during a run, and ask it for a watcher that writes incidents to a file your test harness can read.
+To try it yourself, follow QNX's codelab on your Pi. It opens the Developer Desktop, which has a tile on the OpticNerve launcher. Then describe to Claude what your tests run and what should never happen during a run, and ask it for a watcher that writes incidents to a file your test harness can read. The watcher Claude wrote for us is in [`host/demo/watcher/`](https://github.com/davidyoung8196504567-sudo/OpticNerve/tree/main/host/demo/watcher): to start from it instead, copy it to the Pi as its README shows, and edit its list of watched processes for your tests.
 
 ---
 

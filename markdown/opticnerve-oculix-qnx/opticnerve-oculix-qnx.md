@@ -169,6 +169,12 @@ Duration: 30:00
 
     If one says `command not found`, install that one and open a new Git Bash window. Java must be 17 or newer.
 
+    On Ubuntu 24.04, `python` is not there by default (only `python3`). Install the package that adds the name:
+
+    ```bash
+    sudo apt install python-is-python3
+    ```
+
 3. Clone the repository:
 
     ```bash
@@ -183,6 +189,12 @@ Duration: 30:00
     ```
 
     It ends with `Successfully installed ...`, or `Requirement already satisfied: ...` for each package you already have. Two other lines are normal and need nothing from you: `Defaulting to user installation because normal site-packages is not writeable`, and a `[notice]` that a newer pip is available.
+
+    On Ubuntu 24.04 this fails: pip isn't installed (`No module named pip`), and once it is, it refuses to install into the system's Python (`error: externally-managed-environment`). Install the same two packages from Ubuntu instead; the host tools work with its versions (checked with cryptography 41.0.7 and Pillow 10.2.0):
+
+    ```bash
+    sudo apt install python3-cryptography python3-pil
+    ```
 
 5. Download OculiX: the API jar of build QTB-11 for your laptop's system, from the [OculiX QTB-11 release](https://github.com/davidyoung8196504567-sudo/OpticNerve/releases/tag/qtb-11). It is a development build of OculiX 5.0.0 (not an official OculiX release; its source is the [`qtb-11` branch](https://github.com/davidyoung8196504567-sudo/Oculix/tree/qtb-11) of David Young's OculiX fork), the one the demo video was made with, and it carries the TigerVNC client inside, so it is the only jar you need. The first 12 digits of its SHA-256 are in its name:
 

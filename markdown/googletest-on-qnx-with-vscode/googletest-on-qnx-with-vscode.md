@@ -33,7 +33,7 @@ You go through the workflow twice. First by hand, so you know each step: cross-b
 ### What you'll need
 
 - A QNX Everywhere license and QNX SDP 8.0 installed on Ubuntu 22.04, or on Windows 11 in WSL2 with Ubuntu 22.04. This codelab assumes the SDP is in `~/qnx800`. See [Get a free non-commercial QNX license](https://qnx.github.io/codelabs/get-non-commercial-qnx-license/).
-- `qemu-system-x86_64`, `make`, `git`, `ssh` and Node.js 20 or newer on that host
+- `qemu-system-x86_64`, `make`, `git`, `ssh` and Node.js 20 or newer on that host. On Ubuntu: `sudo apt install qemu-system-x86 make git openssh-client`. The `nodejs` package of Ubuntu 22.04 is older than 20, so install Node.js from [nodejs.org](https://nodejs.org/en/download).
 - VS Code (on Windows, with the WSL extension)
 - About 55 minutes
 
@@ -110,7 +110,7 @@ The target gets its address from QEMU's built-in DHCP server, and port 2222 on y
 
 ### Check it
 
-The target needs a few seconds to boot. This loop tries SSH every 2 seconds, for up to a minute:
+The target needs a few seconds to boot. If your host has no KVM (no writable `/dev/kvm`, as in some WSL setups), the script starts QEMU without hardware acceleration and the boot takes longer; if the loop ends before SSH answers, run it again. This loop tries SSH every 2 seconds, for up to a minute:
 
 ```bash
 for i in $(seq 30); do
@@ -283,6 +283,13 @@ Also note `#include <sys/iomsg.h>` in `thermostat.h`: that is where `_IO_MAX` co
 ## Run the tests on the target by hand
 Duration: 6:00
 
+The commands in this step run from the `sample` folder with the SDP environment set. In a new terminal, first run:
+
+```bash
+source ~/qnx800/qnxsdp-env.sh
+cd ~/qnx-test-explorer/sample
+```
+
 ### Copy the program and the library
 
 The default `mkqnximage` image has no `libgtest.so`, so copy it next to the test. `/data` is the writable partition of the image:
@@ -347,7 +354,7 @@ ssh qnxtarget ls /dev/shmem/slogger2/
 thermostat.1036309
 ```
 
-The number at the end is the process ID. GoogleTest normally runs all tests in one process, so their lines share one buffer set. But if each test runs in its own process, each test gets its own buffer set (this sample registers one, `thermostat`), and the question "which lines belong to this test" has an exact answer. The file stays readable after the process exits, until slogger2 reuses that memory, which is long enough to read it right away. GoogleTest can run a single test with `--gtest_filter`. Put it together in one command on the target:
+The number at the end is the process ID. GoogleTest normally runs all tests in one process, so their lines share one buffer set. But if each test runs in its own process, each test gets its own buffer set (the sample registers one buffer set, `thermostat`, so every test process writes its lines to its own file, `thermostat.` followed by its process ID), and the question "which lines belong to this test" has an exact answer. The file stays readable after the process exits, until slogger2 reuses that memory, which is long enough to read it right away. GoogleTest can run a single test with `--gtest_filter`. Put it together in one command on the target:
 
 ```bash
 ssh qnxtarget 'cd /data/tests
@@ -422,7 +429,7 @@ npm run build
 code .
 ```
 
-On Windows, run `code .` inside WSL so VS Code opens the folder in a WSL window. Press **F5**. A second VS Code window opens with the `sample` folder.
+On Windows, run `code .` inside WSL so VS Code opens the folder in a WSL window. Press **F5**. A second VS Code window opens with the `sample` folder. If it asks whether you trust the authors of the files in this folder, choose **Yes, I trust the authors**: in Restricted Mode the extension does not run, because it runs the build command from `qnx-tests.json`.
 
 ### The config file
 
@@ -530,7 +537,7 @@ kill $(cat ~/qnx-target/output/qemu.pid)
 - A `mkqnximage` image runs in QEMU with user-mode networking and a forwarded SSH port, with no bridge and no `sudo`
 - A message-passing server can be tested inside one process with `ChannelCreate()`, `ConnectAttach()` and a server thread
 - slog2 keeps one buffer set per process, so one process per test gives the log lines of exactly one test
-- `pidin -p <pid> -F "%b|%h|%J|%B|%K"` shows what a hung test is blocked on before you kill it
+- `pidin -p $pid -F "%b|%h|%J|%B|%K"` shows what a hung test is blocked on before you kill it
 
 ### Resources
 

@@ -38,6 +38,7 @@ typedef struct sensor_ocb {           /* one per open() */
     int                parked;        /* a blocking read() is waiting for data */
     rcvid_t            rcvid;         /* ... and this is its client, to MsgReply() later */
     struct sensor_ocb *next;          /* all open descriptors of this device */
+    int                linked;        /* still on dev->ocbs (guarded by the attr lock) */
 } sensor_ocb_t;
 
 struct sensor_dev {                   /* one per device path */
@@ -71,15 +72,25 @@ static sensor_ocb_t *ocb_calloc(resmgr_context_t *ctp, sensor_dev_t *dev)
     if (!o) return NULL;
     o->dev = dev;
     o->cursor = dev->head;            /* a reader sees what is written after its open() */
-    o->next = dev->ocbs;
+    o->next = dev->ocbs;              /* called from iofunc_open_default(): attr lock held */
     dev->ocbs = o;
+    o->linked = 1;
     return o;
+}
+
+/* Every walk or change of dev->ocbs holds the attr lock. */
+static void ocb_unlink(sensor_ocb_t *o)
+{
+    for (sensor_ocb_t **p = &o->dev->ocbs; *p; p = &(*p)->next)
+        if (*p == o) { *p = o->next; break; }
+    o->linked = 0;
 }
 
 static void ocb_free(sensor_ocb_t *o)
 {
-    for (sensor_ocb_t **p = &o->dev->ocbs; *p; p = &(*p)->next)
-        if (*p == o) { *p = o->next; break; }
+    /* A normal close already unlinked it under the lock (sensor_close_ocb). Still linked
+     * means a failed open, which runs inside sensor_open() with the attr lock held. */
+    if (o->linked) ocb_unlink(o);
     free(o);
 }
 
@@ -114,6 +125,7 @@ static int sensor_close_ocb(resmgr_context_t *ctp, void *reserved, sensor_ocb_t 
     iofunc_attr_lock(&dev->attr);
     if (ocb->hdr.ioflag & _IO_FLAG_WR) dev->writer_open = 0;
     iofunc_notify_remove(ctp, dev->notify);   /* drop this client's select() arming */
+    ocb_unlink(ocb);                          /* off the list before the lock drops */
     iofunc_attr_unlock(&dev->attr);
     return iofunc_close_ocb_default(ctp, reserved, &ocb->hdr);   /* calls ocb_free */
 }

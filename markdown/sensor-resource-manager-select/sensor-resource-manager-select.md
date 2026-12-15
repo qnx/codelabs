@@ -80,7 +80,7 @@ if ((ocb->hdr.ioflag & _IO_FLAG_RD) && ocb->cursor < dev->head) trig |= _NOTIFY_
 rc = iofunc_notify(ctp, msg, dev->notify, trig, NULL, NULL);
 ```
 
-"Input ready" is **per descriptor** (`cursor < head`), not "ring non-empty". `close_ocb` calls `iofunc_notify_remove()` so a dead reader leaves nothing armed.
+"Input ready" is **per descriptor** (`cursor < head`), not "ring non-empty". `close_ocb` calls `iofunc_notify_remove()` so a dead reader leaves nothing armed, and unlinks the OCB from the device's list while it still holds the attribute lock, so a writer walking that list never touches a freed OCB.
 
 ### The pitfall: passing the writer's context
 

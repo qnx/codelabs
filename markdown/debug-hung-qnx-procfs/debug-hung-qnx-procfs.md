@@ -1,6 +1,6 @@
 id: debug-hung-qnx-procfs
 title: Find Deadlocks on QNX 8.0 with pidin and procfs
-summary: Reproduce a message-passing deadlock and a mutex deadlock in QEMU, read them with pidin, then write a small procfs scanner that finds who blocks whom, including the owner of a mutex.
+summary: Reproduce a message-passing deadlock and a mutex deadlock in QEMU, read them with pidin, write a small procfs scanner that finds who blocks whom and the owner of a mutex, name the mutex from the ELF symbols, and verify the fix.
 categories: Getting Started, Debugging
 tags: intermediate
 platforms: QEMU
@@ -20,6 +20,7 @@ A hung real-time system rarely crashes. Threads wait on each other forever and t
 - build two classic hangs with `qcc` and run them on a QNX 8.0 QEMU target: a **message-passing deadlock** (`MsgSend` cycle) and a **mutex deadlock** (two locks taken in opposite order)
 - read them with `pidin`: thread states `SEND`, `REPLY`, `MUTEX` and the *Blocked* column
 - write a ~80-line C tool that walks `/proc` with `devctl(DCMD_PROC_TIDSTATUS)`, prints who each thread is blocked on, and reads the **owner of a contended mutex** from the stuck process
+- turn the mutex address into its **variable name** with `/proc/<pid>/pmap` and `nm`, fix both hangs and check the fix on the target
 
 ### What you'll need
 
@@ -234,13 +235,87 @@ Follow the arrows: 1888277 -> 1888278 -> 1888277, and tid 2 -> tid 3 -> tid 2. B
 Negative
 : Reading another process's memory needs root (or the matching `secpol` abilities). Read only the mutex word, never write.
 
-## Fix the hangs
+## Name the mutex
 Duration: 5:00
 
-- **IPC cycle:** serve the channel before you send. Start a thread that loops on `MsgReceive()`/`MsgReply()`, or design a strict client -> server direction so no two processes send to each other. For a bounded wait, set `TimerTimeout()` with `_NTO_TIMEOUT_SEND | _NTO_TIMEOUT_REPLY` before `MsgSend()`.
-- **ABBA mutex:** use one global lock order (always `A` then `B`), or `pthread_mutex_timedlock()` with back-off.
+An address like `0x5397c9d008` says nothing in a bug report. The process map in `/proc/<pid>/pmap` says which file each address belongs to; subtract that file's load base and you get an address you can look up in the program's symbol table.
 
-Rebuild, rerun, and `whoblocks` shows no cycles.
+```bash
+ssh root@192.168.122.50 'P=$(pidin -p abba -f a | tail -1 | tr -d " "); grep abba /proc/$P/pmap | cut -d, -f1,8,13'
+```
+
+The fields are the mapping's start address, its offset in the file, and the file:
+
+```
+0x0000005397c9b000,0x0000000000000000,/data/var/tmp/abba
+0x0000005397c9c000,0x0000000000000000,/data/var/tmp/abba
+0x0000005397c9d000,0x0000000000001000,/data/var/tmp/abba
+```
+
+The first mapping (offset 0) is the load base, `0x5397c9b000`. On the host, list the data symbols of the same binary:
+
+```bash
+ntox86_64-nm abba | grep -E " [dDbB] [AB]$"
+```
+
+```
+0000000000002008 d A
+0000000000002010 d B
+```
+
+`0x5397c9d008 - 0x5397c9b000 = 0x2008`: thread 3 waits for **`A`**, and thread 2 (waiting at `...010`) for **`B`**. Now the report can say "takes_B_then_A waits for A, held by takes_A_then_B".
+
+## Fix the hangs
+Duration: 8:00
+
+**IPC cycle: receive before you send.** Serve the channel from its own thread, created before the first `MsgSend()`:
+
+```c
+static int chid;
+
+static void *serve(void *x)
+{
+    (void)x;
+    char msg[8];
+    for (;;) {
+        rcvid_t rcvid = MsgReceive(chid, msg, sizeof msg, NULL);
+        MsgReply(rcvid, 0, "ok", 3);
+    }
+    return NULL;
+}
+
+/* in main(): */
+    chid = ChannelCreate(0);
+    pthread_t server;
+    pthread_create(&server, NULL, serve, NULL);
+```
+
+Then `main()` can `MsgSend()` to its peer in a loop. For a bounded wait instead, call `TimerTimeout()` with `_NTO_TIMEOUT_SEND | _NTO_TIMEOUT_REPLY` before `MsgSend()`.
+
+**ABBA: one lock order, and release both.** Both threads run the same order:
+
+```c
+pthread_mutex_lock(&A);
+usleep(200000);
+pthread_mutex_lock(&B);
+pthread_mutex_unlock(&B);
+pthread_mutex_unlock(&A);
+```
+
+Rebuild, rerun, and check again (real output, the same in three runs 1 s apart; the `REPLY -> pid 1` line of the SSH session itself is left out):
+
+```
+57351/1 REPLY -> pid 49157 (blocked 2236514 ms)
+9220121/2 MUTEX 0x31fd2c5008 owned by tid 3
+```
+
+and `pidin` shows each `ipc_fixed` with a thread in `RECEIVE` and the other in `NANOSLEEP` between messages. One thread waiting for a mutex its neighbour holds is ordinary contention: the owner (tid 3) is in `NANOSLEEP` inside its critical section, not blocked, so there is no cycle and it will unlock.
+
+Negative
+: Our first "fixed" version forgot the two `pthread_mutex_unlock()` calls. Thread 2 returned holding `A` and `B`, and thread 3 stayed `MUTEX`-blocked on a mutex owned by **a thread that no longer exists**. That is a hang with no cycle at all: check that the owner tid printed by `whoblocks` is still alive (`pidin -p <pid>`). On QNX 8.0 a normal mutex is not released when its owner exits; use `pthread_mutexattr_setrobust()` if a thread may die holding a lock.
+
+Positive
+: `whoblocks` is a snapshot. A thread can be `SEND`-blocked for a moment on a server that is about to call `MsgReceive()`; only an edge that is still there one or two seconds later, and forms a cycle, is a hang. Also skip `SEND` edges to a process that has a thread in `RECEIVE`: it will take the message at once.
 
 ## Automate it (optional)
 Duration: 5:00
@@ -256,10 +331,11 @@ hangwatch verify samples/incident_bugs samples/incident_fixed
 ## Congratulations
 Duration: 1:00
 
-You reproduced two classic QNX hangs, read them with `pidin`, and wrote a procfs tool that finds who blocks whom, including the owner of a mutex.
+You reproduced two classic QNX hangs, read them with `pidin`, wrote a procfs tool that finds who blocks whom and who owns a mutex, named the mutex from `/proc/<pid>/pmap` and the symbol table, and verified both fixes on the target. You also met a third hang that has no cycle: a mutex whose owner has exited.
 
 ### Further reading
 
 - QNX 8.0 docs: *Message passing* in the System Architecture guide
 - `procfs` and `devctl()` in the QNX 8.0 Programmer's Guide (`DCMD_PROC_TIDSTATUS`, `debug_thread_t`)
 - `pidin` in the Utilities Reference
+- `pthread_mutexattr_setrobust()` in the C Library Reference (owners that die)

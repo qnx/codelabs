@@ -1,6 +1,6 @@
 id: qnx-same-boot-ab-timing-gate
 title: Catch Real-Time Timing Regressions Before Merge with a Same-Boot A/B Gate on QNX 8.0
-summary: Time the old and new version of a function in one QNX 8.0 boot on a SCHED_FIFO thread, catch a refactor that loses priority inheritance, and gate merges on the exit code.
+summary: Use qnx-flow, an open-source same-boot A/B gate, to time the old and new version of a function in one QNX 8.0 boot on a SCHED_FIFO thread, catch a refactor that loses priority inheritance, and gate merges on the exit code.
 categories: Developer Tools
 tags: intermediate
 platforms: QEMU

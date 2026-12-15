@@ -13,9 +13,8 @@ feedback_link: https://github.com/davidyoung8196504567-sudo/OpticNerve/issues
 <!--
 The master copy is docs/codelab/opticnerve-oculix-qnx.md in the OpticNerve repository; host/tools/codelab_sync.py
 copies it to a qnx/codelabs checkout's markdown/opticnerve-oculix-qnx/, and the host tests check the two are the same.
-Draft for review, 2026-11-18; brought up to date 2026-11-26; OculiX QTB-11 from the repository's release in place of 4.0.0 + TigerVNC 2.0.4 (David, 2026-12-14); the DVFS step added 2026-12-11 (start at boot with the launcher panel, the agent's
-pointer arrow, the Q key chord, viewers and tests taking turns at the input). Before publishing: run every step on a fresh quick-start image exactly as written,
-set `published` to the day it goes live, and point feedback_link at qnx/codelabs/issues if it is submitted there.
+Written 2026-11-18; published 2026-12-14; walked through on a fresh quick-start image by David on 2026-12-14 and 15,
+and corrected step by step as he went (the commits of those days).
 -->
 
 # Test a QNX 8.0 Screen from Your Laptop with OpticNerve and OculiX

@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="300" viewBox="0 0 760 300" font-family="Helvetica, Arial, sans-serif" role="img" aria-label="After acquisition freezes, heartbeats continue and sample 4 repeats. The heartbeat gate keeps its permit on. The freshness gate withdraws it at the limit.">
+<rect width="760" height="300" fill="#ffffff"/>
+<text x="170" y="75" font-size="15" fill="#1f2933" text-anchor="end" font-weight="normal">Heartbeats</text>
+<text x="170" y="120" font-size="15" fill="#1f2933" text-anchor="end" font-weight="normal">Sample number</text>
+<text x="170" y="190" font-size="15" fill="#1f2933" text-anchor="end" font-weight="normal">Heartbeat gate</text>
+<text x="170" y="240" font-size="15" fill="#1f2933" text-anchor="end" font-weight="normal">Freshness gate</text>
+<circle cx="200" cy="70" r="7" fill="#1a66c2"/>
+<circle cx="200" cy="115" r="14" fill="#ffffff" stroke="#1a66c2" stroke-width="1.6"/>
+<text x="200" y="120" font-size="14" fill="#1f2933" text-anchor="middle" font-weight="normal">1</text>
+<circle cx="245" cy="70" r="7" fill="#1a66c2"/>
+<circle cx="245" cy="115" r="14" fill="#ffffff" stroke="#1a66c2" stroke-width="1.6"/>
+<text x="245" y="120" font-size="14" fill="#1f2933" text-anchor="middle" font-weight="normal">2</text>
+<circle cx="290" cy="70" r="7" fill="#1a66c2"/>
+<circle cx="290" cy="115" r="14" fill="#ffffff" stroke="#1a66c2" stroke-width="1.6"/>
+<text x="290" y="120" font-size="14" fill="#1f2933" text-anchor="middle" font-weight="normal">3</text>
+<circle cx="335" cy="70" r="7" fill="#1a66c2"/>
+<circle cx="335" cy="115" r="14" fill="#ffffff" stroke="#1a66c2" stroke-width="1.6"/>
+<text x="335" y="120" font-size="14" fill="#1f2933" text-anchor="middle" font-weight="normal">4</text>
+<circle cx="380" cy="70" r="7" fill="#1a66c2"/>
+<circle cx="380" cy="115" r="14" fill="#e4e7eb" stroke="#9aa5b1" stroke-width="1.6"/>
+<text x="380" y="120" font-size="14" fill="#5f6b76" text-anchor="middle" font-weight="normal">4</text>
+<circle cx="425" cy="70" r="7" fill="#1a66c2"/>
+<circle cx="425" cy="115" r="14" fill="#e4e7eb" stroke="#9aa5b1" stroke-width="1.6"/>
+<text x="425" y="120" font-size="14" fill="#5f6b76" text-anchor="middle" font-weight="normal">4</text>
+<circle cx="470" cy="70" r="7" fill="#1a66c2"/>
+<circle cx="470" cy="115" r="14" fill="#e4e7eb" stroke="#9aa5b1" stroke-width="1.6"/>
+<text x="470" y="120" font-size="14" fill="#5f6b76" text-anchor="middle" font-weight="normal">4</text>
+<circle cx="515" cy="70" r="7" fill="#1a66c2"/>
+<circle cx="515" cy="115" r="14" fill="#e4e7eb" stroke="#9aa5b1" stroke-width="1.6"/>
+<text x="515" y="120" font-size="14" fill="#5f6b76" text-anchor="middle" font-weight="normal">4</text>
+<circle cx="560" cy="70" r="7" fill="#1a66c2"/>
+<circle cx="560" cy="115" r="14" fill="#e4e7eb" stroke="#9aa5b1" stroke-width="1.6"/>
+<text x="560" y="120" font-size="14" fill="#5f6b76" text-anchor="middle" font-weight="normal">4</text>
+<circle cx="605" cy="70" r="7" fill="#1a66c2"/>
+<circle cx="605" cy="115" r="14" fill="#e4e7eb" stroke="#9aa5b1" stroke-width="1.6"/>
+<text x="605" y="120" font-size="14" fill="#5f6b76" text-anchor="middle" font-weight="normal">4</text>
+<circle cx="650" cy="70" r="7" fill="#1a66c2"/>
+<circle cx="650" cy="115" r="14" fill="#e4e7eb" stroke="#9aa5b1" stroke-width="1.6"/>
+<text x="650" y="120" font-size="14" fill="#5f6b76" text-anchor="middle" font-weight="normal">4</text>
+<circle cx="695" cy="70" r="7" fill="#1a66c2"/>
+<circle cx="695" cy="115" r="14" fill="#e4e7eb" stroke="#9aa5b1" stroke-width="1.6"/>
+<text x="695" y="120" font-size="14" fill="#5f6b76" text-anchor="middle" font-weight="normal">4</text>
+<rect x="186" y="171" width="523" height="28" fill="#1e8e5a"/>
+<text x="447.5" y="190" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="bold">permit on</text>
+<rect x="186" y="221" width="396.5" height="28" fill="#1e8e5a"/>
+<text x="384.25" y="240" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="bold">permit on</text>
+<rect x="582.5" y="221" width="126.5" height="28" fill="#c9372c"/>
+<text x="645.75" y="240" font-size="14" fill="#ffffff" text-anchor="middle" font-weight="bold">permit off</text>
+<line x1="357.5" y1="38" x2="357.5" y2="262" stroke="#1f2933" stroke-width="1.4" stroke-dasharray="5 4"/>
+<line x1="582.5" y1="38" x2="582.5" y2="262" stroke="#c9372c" stroke-width="1.4" stroke-dasharray="5 4"/>
+<text x="357.5" y="28" font-size="14" fill="#1f2933" text-anchor="middle" font-weight="normal">acquisition freezes</text>
+<text x="582.5" y="28" font-size="14" fill="#c9372c" text-anchor="middle" font-weight="normal">data reaches its age limit</text>
+<text x="447.5" y="287" font-size="13" fill="#5f6b76" text-anchor="middle" font-weight="normal">time</text>
+</svg>

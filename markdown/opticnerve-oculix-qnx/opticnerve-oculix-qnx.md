@@ -84,7 +84,8 @@ The parts list below says where to get each item. The next step, **Get the tools
 
 | Item | Where to get it |
 |---|---|
-| A Claude account and Claude Code on the Pi | QNX's codelab [Use Claude Code on QNX Developer Desktop](https://qnx.github.io/codelabs/claude-code/index.html) |
+| A Claude plan that includes Claude Code: Pro or higher (the free plan does not) | [Set up Claude Code](https://code.claude.com/docs/en/setup) |
+| Claude Code on the Pi, at the build we used (2.1.228), and on your laptop if you want it there too | QNX's codelab [Use Claude Code on QNX Developer Desktop](https://qnx.github.io/codelabs/claude-code/index.html), and our [handoff file for Claude Code](https://github.com/davidyoung8196504567-sudo/OpticNerve/blob/main/docs/codelab/claude-handoff.md), which pins the builds |
 
 ---
 
@@ -424,11 +425,15 @@ Duration: 5:00
 
 Some failures never reach the screen: a crash in a background process, an error in the system log, a process that quietly restarts. A GUI test sees only the consequences, often many steps later.
 
-We closed that gap with an AI assistant running **on the Pi itself**. QNX's codelab [Use Claude Code on QNX Developer Desktop](https://qnx.github.io/codelabs/claude-code/index.html) (QNX Developer Relations, 2026) and QNX's [claude-code-qnx](https://github.com/qnx/claude-code-qnx) project (Apache-2.0) show how to run Claude Code on a QNX 8.0 target. That codelab is what alerted us that this was possible. We followed it on our Pi 5 with the image's Node.js, and used **Claude Code 2.1.226**: `node extract.js --version 2.1.226`. QNX's codelab pins `2.1.196`.
+We closed that gap with an AI assistant running **on the Pi itself**. QNX's codelab [Use Claude Code on QNX Developer Desktop](https://qnx.github.io/codelabs/claude-code/index.html) (QNX Developer Relations, 2026) and QNX's [claude-code-qnx](https://github.com/qnx/claude-code-qnx) project (Apache-2.0) show how to run Claude Code on a QNX 8.0 target. That codelab is what alerted us that this was possible. We followed it on our Pi 5 with the image's Node.js, and used **Claude Code 2.1.228**: `node extract.js --version 2.1.228`. QNX's codelab pins `2.1.196`. We started on 2.1.226 and moved to 2.1.228 midway, when Remote Control between the Pi and our laptops, whose Claude Code had updated itself, had problems on 2.1.226. Our laptops are pinned too: 2.1.302 on Windows and 2.1.346 on Ubuntu, with their auto-update turned off.
 
 > aside negative
 >
-> Pin a version, don't use `--latest`. `claude-code-qnx` extracts the JavaScript from Claude Code's Linux package, and that package's layout changed in later releases: from 2.1.229 it needs an updated extractor (an open [pull request](https://github.com/qnx/claude-code-qnx/pull/1) covers up to 2.1.245), and its author reports that from 2.1.246 the package holds compiled bytecode with no source to extract. Use 2.1.226, the version we used, to reproduce our setup.
+> Pin a version, don't use `--latest`. `claude-code-qnx` extracts the JavaScript from Claude Code's Linux package, and that package's layout changed in later releases: from 2.1.229 it needs an updated extractor (an open [pull request](https://github.com/qnx/claude-code-qnx/pull/1) covers up to 2.1.245), and its author reports that from 2.1.246 the package holds compiled bytecode with no source to extract. Use 2.1.228, the version we used, to reproduce our setup.
+
+> aside positive
+>
+> To set it up the way we had it, install Claude Code on your laptop (a Pro plan or higher), start it, and ask it to read and carry out our [handoff file](https://github.com/davidyoung8196504567-sudo/OpticNerve/blob/main/docs/codelab/claude-handoff.md). It pins the laptop to the build we used, turns off its auto-update, and walks you through installing Claude Code 2.1.228 on the Pi. You type any password yourself.
 
 With Claude Code running on the target, we asked it to write and run a watcher for our test runs. As an ordinary user, the watcher follows:
 

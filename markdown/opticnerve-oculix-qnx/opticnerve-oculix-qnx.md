@@ -130,6 +130,17 @@ Duration: 30:00
     ssh qnxuser@192.168.1.50      # your Pi's address
     ```
 
+    The first time you connect to the Pi, SSH does not know it yet and asks whether to trust it:
+
+    ```console
+    The authenticity of host '192.168.1.50 (192.168.1.50)' can't be established.
+    ED25519 key fingerprint is: SHA256:...
+    This key is not known by any other names.
+    Are you sure you want to continue connecting (yes/no/[fingerprint])?
+    ```
+
+    Type `yes` and press Enter. SSH remembers the Pi, and asks only for the password from then on. (Each fresh image has its own key; if you write the card again, SSH warns that the key has changed. Then remove the old key with `ssh-keygen -R 192.168.1.50` and connect again.)
+
     The `qnxuser` password is in the image's documentation. Type `exit` to come back.
 
 ### Set up the laptop

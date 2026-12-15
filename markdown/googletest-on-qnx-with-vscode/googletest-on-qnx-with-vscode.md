@@ -121,7 +121,7 @@ done
 ```
 
 ```console
-QNX qnxtarget 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
 ```
 
 > aside positive
@@ -141,9 +141,10 @@ Host qnxtarget
     User root
     StrictHostKeyChecking no
     UserKnownHostsFile /dev/null
+    LogLevel ERROR
 ```
 
-Now `ssh qnxtarget uname -a` works.
+Now `ssh qnxtarget uname -a` works. `LogLevel ERROR` hides the warning that SSH would otherwise print on every connection about the unknown host key.
 
 ## Read the code under test
 Duration: 5:00
@@ -275,7 +276,7 @@ q++ -Vgcc_ntox86_64_cxx -o build/thermostat_test build/thermostat.o build/thermo
 
 Three details in these lines are the traps:
 
-- **`-Vgcc_ntox86_64_cxx`, not `_gpp`.** The `libgtest.so` of the SDP is built with the LLVM C++ library (libc++). The `_gpp` variant links the GNU C++ library, and the link ends in a wall of `undefined reference to std::__2::basic_ostream...`. The `_cxx` variant selects libc++.
+- **`-Vgcc_ntox86_64_cxx`, not `_gpp`.** The `libgtest.so` of the SDP is built with the LLVM C++ library (libc++). The `_gpp` variant links the GNU C++ library, and the link ends in a wall of `undefined reference` errors to `std::__2::` symbols, the namespace of libc++. The `_cxx` variant selects libc++; it is also the default, so plain `-Vgcc_ntox86_64` works too.
 - **`-lregex`.** GoogleTest uses `regcomp()`, which on QNX is in `libregex`. Without it you get `undefined reference to regcomp`.
 - **`-std=gnu++17`, not `-std=c++17`.** The strict mode hides POSIX functions such as `getpid()`.
 
@@ -333,12 +334,12 @@ ssh qnxtarget slog2info -S -b thermostat
 ```
 
 ```console
-Dec 12 13:13:18.930  thermostat.1036309  control*  1  SLOG2_INFO  reading 18500 below low limit 19000: heater on
-Dec 12 13:13:18.930  thermostat.1036309  control   1  SLOG2_INFO  reading 18500 below low limit 19000: heater on
-Dec 12 13:13:18.930  thermostat.1036309  control   2  SLOG2_INFO  reading 21500 above limit 19000: heater off
-Dec 12 13:13:18.930  thermostat.1036309  control   1  SLOG2_INFO  reading 18500 below low limit 19000: heater on
-Dec 12 13:13:18.930  thermostat.1036309  control   2  SLOG2_INFO  reading 20000 above limit 19000: heater off
-Dec 12 13:13:18.934  thermostat.1036309  control   1  SLOG2_INFO  reading 18000 below low limit 19000: heater on
+Dec 15 08:23:29.096              thermostat.798741              control*     1      SLOG2_INFO  reading 18500 below low limit 19000: heater on
+Dec 15 08:23:29.096              thermostat.798741              control      1      SLOG2_INFO  reading 18500 below low limit 19000: heater on
+Dec 15 08:23:29.096              thermostat.798741              control      2      SLOG2_INFO  reading 21500 above limit 19000: heater off
+Dec 15 08:23:29.096              thermostat.798741              control      1      SLOG2_INFO  reading 18500 below low limit 19000: heater on
+Dec 15 08:23:29.096              thermostat.798741              control      2      SLOG2_INFO  reading 20000 above limit 19000: heater off
+Dec 15 08:23:29.098              thermostat.798741              control      1      SLOG2_INFO  reading 18000 below low limit 19000: heater on
 ...
 ```
 
@@ -355,7 +356,7 @@ ssh qnxtarget ls /dev/shmem/slogger2/
 
 ```console
 ...
-thermostat.1036309
+thermostat.798741
 ```
 
 The number at the end is the process ID. GoogleTest normally runs all tests in one process, so their lines share one buffer set. But if each test runs in its own process, each test gets its own buffer set, and the question "which lines belong to this test" has an exact answer. The sample registers one buffer set, `thermostat`, so every test process writes its lines to its own file: `thermostat.` followed by its process ID. The file stays readable after the process exits, until slogger2 reuses that memory, which is long enough to read it right away. GoogleTest can run a single test with `--gtest_filter`. Put it together in one command on the target:
@@ -370,8 +371,8 @@ ssh qnxtarget 'cd /data/tests
 ```console
 buffer_set_name=thermostat, num_buffers=1
   buffer_name=control
-Dec 12 13:45:29.545  thermostat.8560663  control*  1  SLOG2_INFO  reading 18500 below low limit 19000: heater on
-Dec 12 13:45:29.545  thermostat.8560663  control   2  SLOG2_INFO  reading 20000 above limit 19000: heater off
+Dec 15 08:23:29.701              thermostat.909333              control*     1      SLOG2_INFO  reading 18500 below low limit 19000: heater on
+Dec 15 08:23:29.701              thermostat.909333              control      2      SLOG2_INFO  reading 20000 above limit 19000: heater off
 ```
 
 `slog2info -l` reads one buffer set file, and `-S` prints the severity as a name.
@@ -387,7 +388,7 @@ Do not fix it yet. You will fix it from VS Code in a moment.
 ## See what a hung test is blocked on
 Duration: 5:00
 
-The sample has one more test, disabled by default. It sends a message to a channel that nobody receives on:
+The sample has one more test, disabled by default. It sends a message to a channel that nobody receives on. From the test's point of view the server never replies; on QNX the message was not even received, as you will see:
 
 ```cpp
 TEST(ThermostatHangTest, DISABLED_WaitsForAServerThatNeverReplies)

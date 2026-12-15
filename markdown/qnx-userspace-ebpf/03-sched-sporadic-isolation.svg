@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="330" viewBox="0 0 860 330" role="img" aria-labelledby="t3 d3">
+  <title id="t3">QNX OS 8.0 Real-Time Isolation with SCHED_SPORADIC, RUNMASK, and Fixed-Priority Channels</title>
+  <desc id="d3">Two-core QNX OS 8.0 scheduling layout: Core 0 runs the 1 kHz SCHED_FIFO priority 50 control loop exclusively, while Core 1 runs qnx-bpfd probe workers bounded by SCHED_SPORADIC (15ms/100ms, throttled to priority 8s) and sensor_backend at fixed priority 10r.</desc>
+  <rect width="860" height="330" fill="#fafafa" rx="8"/>
+  <text x="430" y="34" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="16" font-weight="700" fill="#18181b">QNX OS 8.0 Hard Real-Time Isolation (Verified via tracelogger &amp; pidin)</text>
+
+  <!-- Core 0 -->
+  <rect x="24" y="54" width="390" height="220" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.8"/>
+  <text x="219" y="80" text-anchor="middle" font-family="monospace" font-size="14" font-weight="700" fill="#1e3a8a">CPU 0 - Hard Real-Time Core (RUNMASK 0x1)</text>
+
+  <rect x="44" y="98" width="350" height="72" rx="6" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.5"/>
+  <text x="219" y="122" text-anchor="middle" font-family="monospace" font-size="13" font-weight="700" fill="#1e3a8a">rt_control_loop (tid 1)  [50f]</text>
+  <text x="219" y="142" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#1e40af">1 kHz SCHED_FIFO, priority 50, mlockall()</text>
+  <text x="219" y="160" text-anchor="middle" font-family="monospace" font-size="11" fill="#475569">traceprinter: CPU:00 THRUNNING pid:405522 tid:1</text>
+
+  <!-- Periodic ticks bar -->
+  <text x="44" y="198" font-family="monospace" font-size="11" fill="#1e3a8a">1 ms periodic ticks (CPU 0 isolated via RUNMASK):</text>
+  <rect x="44" y="208" width="350" height="24" rx="4" fill="#dbeafe" stroke="#93c5fd"/>
+  <rect x="52" y="212" width="12" height="16" fill="#1d4ed8"/>
+  <rect x="102" y="212" width="12" height="16" fill="#1d4ed8"/>
+  <rect x="152" y="212" width="12" height="16" fill="#1d4ed8"/>
+  <rect x="202" y="212" width="12" height="16" fill="#1d4ed8"/>
+  <rect x="252" y="212" width="12" height="16" fill="#1d4ed8"/>
+  <rect x="302" y="212" width="12" height="16" fill="#1d4ed8"/>
+  <rect x="352" y="212" width="12" height="16" fill="#1d4ed8"/>
+  <text x="219" y="254" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#1e3a8a">No probe worker or driver thread is allowed on CPU 0</text>
+
+  <!-- Core 1 -->
+  <rect x="446" y="54" width="390" height="220" rx="8" fill="#fffbeb" stroke="#b45309" stroke-width="1.8"/>
+  <text x="641" y="80" text-anchor="middle" font-family="monospace" font-size="14" font-weight="700" fill="#92400e">CPU 1 - Contained Probe Core (RUNMASK 0x2)</text>
+
+  <rect x="466" y="98" width="350" height="62" rx="6" fill="#ffffff" stroke="#d97706" stroke-width="1.5"/>
+  <text x="641" y="120" text-anchor="middle" font-family="monospace" font-size="12.5" font-weight="700" fill="#92400e">qnx-bpfd workers (tid 2, 3)  [8s]</text>
+  <text x="641" y="138" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="11.5" fill="#78350f">SCHED_SPORADIC: 15 ms budget / 100 ms period</text>
+  <text x="641" y="153" text-anchor="middle" font-family="monospace" font-size="10.5" fill="#52525b">_NTO_CHF_FIXED_PRIORITY blocks client prio boost</text>
+
+  <rect x="466" y="170" width="350" height="46" rx="6" fill="#ffffff" stroke="#15803d" stroke-width="1.5"/>
+  <text x="641" y="190" text-anchor="middle" font-family="monospace" font-size="12" font-weight="700" fill="#14532d">sensor_backend (tid 1)  [10r]</text>
+  <text x="641" y="207" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="11" fill="#166534">Fixed priority 10 (_NTO_CHF_FIXED_PRIORITY)</text>
+
+  <!-- Sporadic budget bar -->
+  <text x="466" y="236" font-family="monospace" font-size="11" fill="#92400e">100 ms replenishment window:</text>
+  <rect x="466" y="244" width="350" height="18" rx="3" fill="#e5e7eb" stroke="#d1d5db"/>
+  <rect x="466" y="244" width="53" height="18" rx="3" fill="#d97706"/>
+  <text x="492" y="257" text-anchor="middle" font-family="monospace" font-size="10" font-weight="700" fill="#ffffff">15ms</text>
+  <text x="660" y="257" text-anchor="middle" font-family="monospace" font-size="10" fill="#374151">85 ms throttled to low prio 8s</text>
+
+  <!-- Footer -->
+  <text x="430" y="304" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="11.5" fill="#52525b">QNX OS 8.0 discontinued SCHED_APS; native SCHED_SPORADIC + RUNMASK + _NTO_CHF_FIXED_PRIORITY replace it cleanly.</text>
+</svg>

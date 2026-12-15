@@ -33,7 +33,7 @@ The agent reads the display through QNX Screen and injects pointer and keyboard 
 
 - How to build a QNX Screen application and a resource manager with `qcc`
 - How to install the agent on a Pi 5, make it part of the image's startup with its launcher panel, and take it all off again
-- How to run an OculiX test against a QNX screen, and write a check of your own
+- How to run an OculiX test against a QNX screen, record one of your own in the OculiX IDE, and write a check in Java
 - How to make a test wait for the screen instead of sleeping for a guessed time
 - Optionally, how a Claude Code session on the target can watch your test runs for errors that never reach the screen
 - Optionally, how to let the Pi 5's clock go up to 2400 MHz with a DVFS manager, and watch it on a power panel

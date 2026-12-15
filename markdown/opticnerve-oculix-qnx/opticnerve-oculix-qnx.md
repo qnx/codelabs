@@ -76,7 +76,7 @@ The parts list below says where to get each item. The next step, **Get the tools
 | Python 3 | 3.14 | [python.org](https://www.python.org/downloads/) |
 | Java 17 or newer | Eclipse Temurin 25 | [adoptium.net](https://adoptium.net/) |
 | SSH client | the `ssh` in Git Bash | included in Git for Windows; Windows 11's [OpenSSH client](https://learn.microsoft.com/en-us/windows-server/administration/openssh/openssh_install_firstuse) also works for an interactive login |
-| OculiX | QTB-11, the development build of OculiX 5.0.0 used in the demo video, with the TigerVNC client inside (`oculixapi-5.0.0-qtb11-complete-win-...jar`, or `-lux`, `-mac`) | [OculiX QTB-11 release](https://github.com/davidyoung8196504567-sudo/OpticNerve/releases/tag/qtb-11) on the OpticNerve repository |
+| OculiX | QTB-11, the development build of OculiX 5.0.0 used in the demo video, with the TigerVNC client inside: the API jar (`oculixapi-5.0.0-qtb11-complete-win-...jar`, or `-lux`, `-mac`) and the IDE jar (`oculixide-...`) for recording and playing back tests | [OculiX QTB-11 release](https://github.com/davidyoung8196504567-sudo/OpticNerve/releases/tag/qtb-11) on the OpticNerve repository |
 | OpticNerve | this codelab's source | [github.com/davidyoung8196504567-sudo/OpticNerve](https://github.com/davidyoung8196504567-sudo/OpticNerve) |
 | A VNC viewer | optional, to watch the Pi's screen from your laptop | for example [TigerVNC](https://tigervnc.org/) |
 
@@ -197,7 +197,19 @@ Duration: 30:00
     sha256sum oculixapi-5.0.0-qtb11-*.jar
     ```
 
-    The release also has the OculiX IDE jars (`oculixide-...`), if you want to write tests in the IDE.
+    Download the OculiX IDE jar for your system too. The IDE is where you record a test by capturing the Pi's screen through its viewer and play it back, as in the demo video; it also runs the `.sikuli` tests in this repository's `host/ide-tests/`. Like the API jar, it carries everything it needs:
+
+    | System | Jar | SHA-256 |
+    |---|---|---|
+    | Windows | [`oculixide-5.0.0-qtb11-complete-win-sha256-876e355ae347.jar`](https://github.com/davidyoung8196504567-sudo/OpticNerve/releases/download/qtb-11/oculixide-5.0.0-qtb11-complete-win-sha256-876e355ae347.jar) | `876e355ae347e9f964f870ec43180ab4cb966dca5b67cedb5e113a7237885b55` |
+    | Linux | [`oculixide-5.0.0-qtb11-complete-lux-sha256-bc17499d3df6.jar`](https://github.com/davidyoung8196504567-sudo/OpticNerve/releases/download/qtb-11/oculixide-5.0.0-qtb11-complete-lux-sha256-bc17499d3df6.jar) | `bc17499d3df6f4358497d1885bcd90790b73d7de9159f89ff3d0d9e6b98bdd68` |
+    | macOS | [`oculixide-5.0.0-qtb11-complete-mac-sha256-25dcabed937f.jar`](https://github.com/davidyoung8196504567-sudo/OpticNerve/releases/download/qtb-11/oculixide-5.0.0-qtb11-complete-mac-sha256-25dcabed937f.jar) | `25dcabed937f2f48fed4bb96f9dbb88b1b5e6fc553b0429ff7313315311a42de` |
+
+    ```bash
+    sha256sum oculixide-5.0.0-qtb11-*.jar
+    ```
+
+    Start the IDE with `java -jar` and the jar's path, for example `java -jar ~/Downloads/oculixide-5.0.0-qtb11-complete-win-sha256-876e355ae347.jar`. Leave it closed for now: run only one OculiX at a time on a desktop, the IDE or a test started from Git Bash, not both.
 
 6. Set the environment for the rest of this codelab (Git Bash, Linux or macOS):
 

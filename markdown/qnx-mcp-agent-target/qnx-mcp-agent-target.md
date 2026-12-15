@@ -34,7 +34,7 @@ In this codelab you connect your agent (Claude Code, or Codex as an alternative)
 
 **What you will learn about QNX:** how dumper writes core files and notifies a waiting process with a pulse, what the thread states that `pidin` shows mean for message passing, and where QNX programs log to.
 
-The outputs shown come from a run of this codelab on Ubuntu 22.04 with QNX SDP 8.0, with the tool calls made by `examples/mcp_client.py`, without an agent. The agent's answers quoted in the text come from runs with Claude Code. The outputs are trimmed: fields that do not matter here are left out, long strings end in `...`, and paths in your home directory start with `~`. Measured times are cut: a block that lost times ends with "Target timings omitted. Run the example locally for full output." Your ids, addresses and times will differ, and your agent will word its answers differently.
+The outputs shown come from a run of this codelab on Ubuntu 22.04 with QNX SDP 8.0, with the tool calls made by an MCP client, without an agent. The agent's answers quoted in the text come from runs with Claude Code. The outputs are trimmed: fields that do not matter here are left out, long strings end in `...`, and paths in your home directory start with `~`. Measured times are cut: a block that lost times ends with "Target timings omitted. Run the example locally for full output." Your ids, addresses and times will differ, and your agent will word its answers differently.
 
 ---
 

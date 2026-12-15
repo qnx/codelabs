@@ -1,9 +1,9 @@
 id: qnx-first-build-windows
 title: Your First QNX 8.0 Build on Windows, No WSL Needed
-summary: Cross-compile your first C program for QNX 8.0 from a plain Windows Command Prompt with qcc, prove the result is a real QNX executable, and fix the three errors that stop most Windows beginners.
+summary: Cross-compile your first C program for QNX 8.0 from a plain Windows Command Prompt with qcc, prove it is a real QNX executable, then run it on QNX 8.0 in QEMU, and fix the errors that stop most Windows beginners.
 categories: Getting Started
 tags: beginner
-platforms: Windows
+platforms: Windows, QEMU
 published: 2026-12-14
 featured: false
 status: published
@@ -17,9 +17,11 @@ Duration: 3:00
 
 ### What you'll build
 
-A small C program that you compile **on Windows** into a **QNX 8.0 executable** for 64-bit Arm (`aarch64le`), the processor family used by the Raspberry Pi 5 and many automotive boards. You will then inspect the file and prove it is a QNX program, not a Windows one.
+A small C program that you compile **on Windows** into a **QNX 8.0 executable**, first for 64-bit Arm (`aarch64le`), the processor family used by the Raspberry Pi 5 and many automotive boards. You will inspect the file and prove it is a QNX program, not a Windows one.
 
-Everything happens in the standard Windows **Command Prompt**. You do not need WSL, Linux, a virtual machine or any target hardware.
+The build itself happens in the standard Windows **Command Prompt**. You don't need WSL, Linux or any hardware to compile.
+
+In the optional second part, you **run the program on QNX 8.0** in QEMU, using QNX's own Quick Start image, and connect to it from Windows. That part uses WSL to host the virtual machine.
 
 ### What you'll learn
 
@@ -28,16 +30,19 @@ Everything happens in the standard Windows **Command Prompt**. You do not need W
 - How to use `qcc`, the QNX compiler driver, and how to choose a target architecture
 - How to prove that a compiler and its output really are QNX
 - How to read and fix the three errors that most often stop a first build on Windows 11
+- How to boot QNX 8.0 in QEMU, connect to it securely from Windows, and run your program on it
+- How to get past four connection problems that are specific to Windows and the QNX Quick Start image
 
 ### What you'll need
 
 - A Windows 11 64-bit PC
 - QNX SDP 8.0 installed with QNX Software Center, and an active free non-commercial licence from [QNX Everywhere](https://qnx.software/en/developers/get-started/qnx-everywhere) (see the codelab [How to get a Free Non-commercial QNX License](https://qnx.github.io/codelabs/get-non-commercial-qnx-license/))
-- About 35 to 40 minutes
+- About 35 to 40 minutes for the build part
+- For the optional run on QNX: about 60 minutes more, administrator rights to install WSL, and about 55 GB of free disk space
 
 ### How this codelab was tested
 
-Every command and every output shown here was run on Windows 11 Pro 64-bit with QNX SDP 8.0 installed at `C:\QNX\qnx800`, using the QNX GCC 12.2.0 toolchain. If your SDP is somewhere else, replace `C:\QNX\qnx800` with your folder.
+Every command and every output shown here was run on Windows 11 Pro 64-bit with QNX SDP 8.0 installed at `C:\QNX\qnx800`, using the QNX GCC 12.2.0 toolchain. The run on QNX used the QNX SDP 8.0 Quick Start Target Image for QEMU (x86_64), QEMU 8.2.2 with KVM in WSL2 Ubuntu 24.04, and the OpenSSH client built into Windows. If your SDP is somewhere else, replace `C:\QNX\qnx800` with your folder.
 
 ### The one idea to remember: cross-compiling
 
@@ -51,7 +56,7 @@ Your PC runs Windows on an x86-64 processor. The program you build will run on Q
   |      v  qcc (QNX SDP)     |  executable  |  ./hello                 |
   | build\hello  (QNX ELF) ---+------------->|  Hello from QNX!         |
   +---------------------------+              +--------------------------+
-        this codelab                            next step (not covered)
+       part 1: build                       part 2: run (QEMU, optional)
 ```
 
 ---
@@ -446,15 +451,233 @@ Delete the `;` at the end of the `printf("Hello from QNX!\n")` line, save, and b
 
 ---
 
-## Next step: run it on QNX
-Duration: 2:00
+## Part 2: Boot QNX 8.0 in QEMU
+Duration: 25:00
 
-You have built and verified a QNX 8.0 executable. Running it needs a computer that is running QNX, called a **target**. **This codelab does not cover that part, and it wasn't tested as part of this codelab.** These are the starting points:
+So far you've built a QNX program. To **run** it, you need a computer that is running QNX, called a **target**. In this part you use QNX's own **Quick Start Target Image (QSTI)** in QEMU, a virtual machine, so you don't need any hardware.
 
-- **Raspberry Pi 5 or 4:** set up QNX using the QNX Everywhere documentation for your board, copy `build\hello` to it over the network, and run `./hello`. Your `gcc_ntoaarch64le` build matches this hardware.
-- **QEMU on Windows:** follow the official codelab [How to Run the QSTI on QEMU using WSL](https://qnx.github.io/codelabs/qsti-qemu-on-wsl/). That image is **x86-64**, so rebuild with `-V gcc_ntox86_64`, and check first that its tools aren't blocked (troubleshooting error 3).
+QEMU runs inside **WSL** (Ubuntu on Windows). Your Windows build tools stay exactly as they are.
 
-On a QNX target, the program's last line should report `QNX` as the system name.
+> aside positive
+>
+> The QSTI is an **x86-64** QNX system, so in this part you build with `gcc_ntox86_64`. On a Raspberry Pi you would use your `gcc_ntoaarch64le` build instead (not covered here).
+
+### Install the image
+
+1. Open **QNX Software Center** and select your `qnx800` installation.
+2. Choose **Install New Packages**, search for `quickstart`, and install **QNX SDP 8.0 Quick Start Target Image for QEMU** (`com.qnx.qnx800.quickstart.qemu`). It's about 2.4 GB.
+3. It lands in `C:\QNX\qnx800\images\qemu` as three parts named `qnx_sdp8.0_qemu_quickstart_20260902.tar.gz.0`, `.1` and `.2`. The date in the names may differ for you.
+
+### Unpack it (Command Prompt)
+
+The parts are one archive split in three. Join them and unpack into a new folder outside the SDP:
+
+```bat
+mkdir C:\QNX\qsti-qemu
+cd /d C:\QNX\qnx800\images\qemu
+copy /b qnx_sdp8.0_qemu_quickstart_20260902.tar.gz.0 + qnx_sdp8.0_qemu_quickstart_20260902.tar.gz.1 + qnx_sdp8.0_qemu_quickstart_20260902.tar.gz.2 C:\QNX\qsti-qemu\qsti.tar.gz
+tar -xzf C:\QNX\qsti-qemu\qsti.tar.gz -C C:\QNX\qsti-qemu
+del C:\QNX\qsti-qemu\qsti.tar.gz
+```
+
+You now have `C:\QNX\qsti-qemu\qemu\output\ifs.bin` (the QNX boot image) and `disk-qemu` (the QNX disk, about 47 GB but mostly empty).
+
+### Install WSL and QEMU
+
+1. Open **PowerShell as administrator** (right-click **Windows PowerShell > Run as administrator**) and run:
+   ```powershell
+   wsl --install -d Ubuntu-24.04
+   ```
+   Choose a username and password for Ubuntu when asked.
+2. In the **Ubuntu** window (its prompt ends with `$`), install QEMU and allow yourself to use hardware acceleration (KVM):
+   ```bash
+   sudo apt update
+   sudo apt install -y qemu-system-x86 qemu-utils
+   sudo usermod -aG kvm $USER
+   exit
+   ```
+3. Back in PowerShell, restart Ubuntu so the new group takes effect:
+   ```powershell
+   wsl --terminate Ubuntu-24.04
+   ```
+
+### Boot QNX
+
+Open **Ubuntu** again from the Start menu. First create an **overlay** disk. QNX's changes are written to it, so the original image on `C:` is never modified:
+
+```bash
+mkdir -p ~/qnx-qemu
+qemu-img create -f qcow2 -b /mnt/c/QNX/qsti-qemu/qemu/output/disk-qemu -F raw ~/qnx-qemu/overlay.qcow2
+```
+
+Then start QNX. Paste the whole command at once:
+
+```bash
+qemu-system-x86_64 -enable-kvm -cpu host,host-phys-bits-limit=39 -smp 4 -m 4G \
+  -kernel /mnt/c/QNX/qsti-qemu/qemu/output/ifs.bin \
+  -drive file=$HOME/qnx-qemu/overlay.qcow2,if=ide,id=drv0 \
+  -netdev user,id=net0,hostfwd=tcp::2222-:22 \
+  -device virtio-net-pci,netdev=net0,mac=52:54:00:cf:bf:ed \
+  -object rng-random,filename=/dev/urandom,id=rng0 -device virtio-rng-pci,rng=rng0 \
+  -nographic -serial mon:stdio
+```
+
+| Option | Why |
+|---|---|
+| `-enable-kvm -cpu host,host-phys-bits-limit=39` | Hardware acceleration. `39` is for Intel CPUs; the official QSTI codelab uses `40` for AMD |
+| `-kernel ifs.bin` | Boot the QNX image directly |
+| `hostfwd=tcp::2222-:22` | Port 2222 in Ubuntu reaches the QNX SSH server on port 22 |
+| `-nographic -serial mon:stdio` | The QNX console appears in this Ubuntu window |
+
+Boot messages scroll past. Lines such as `Unable to access /dev/screen` and `NOT STARTING Demolauncher` are **expected**: this VM has no display, so QNX's graphical desktop doesn't start. The QNX system itself runs fine.
+
+> aside negative
+>
+> Keep this Ubuntu window open: QNX runs inside it. To stop QNX, press **Ctrl + A**, then **X**.
+
+### Log in on the QNX console
+
+Press **Enter** until you see `login:`, then log in as `root` with the password `root`. Check that you're on QNX:
+
+```bash
+uname -a
+```
+
+```
+QNX qnxqemu 8.0.0 2026/06/05-16:26:03EDT x86pc x86_64
+```
+
+---
+
+## Connect from Windows to QNX
+Duration: 15:00
+
+To copy your program to QNX and run it, you use **SSH**, which is built into Windows. On the test PC, four things got in the way. This page avoids all four:
+
+| Problem | What happens | How this page avoids it |
+|---|---|---|
+| QNX refuses `root` over SSH | `Permission denied` even with a correct key | Log in as the normal user **`qnxuser`** |
+| OpenSSH for Windows 9.5p2 against QNX's OpenSSH 10.3 | `Corrupted MAC on input` | Choose the `hmac-sha2-256-etm` MAC |
+| Windows to WSL port forwarding | Connection refused or broken from Windows | Tunnel through `wsl.exe` with `nc` |
+| The image's shipped `qemu\local\ssh-ident` file | Didn't match the image's real host key | Compare the real fingerprint yourself |
+
+### 1. Create a key on Windows (Command Prompt)
+
+```bat
+ssh-keygen -t ed25519
+```
+
+Press **Enter** to accept the default file. For a local practice VM you can press **Enter** twice for no passphrase; if you set one, SSH asks for it each time. Then show your **public** key:
+
+```bat
+type "%USERPROFILE%\.ssh\id_ed25519.pub"
+```
+
+It's one line starting with `ssh-ed25519`. The public key is not secret.
+
+### 2. Authorise the key for `qnxuser` (QNX console)
+
+In the QNX window, still logged in as `root`, paste this command. Replace `PASTE_YOUR_PUBLIC_KEY_HERE` with your whole public key line, keeping the single quotes:
+
+```bash
+mkdir -p /data/home/qnxuser/.ssh && echo 'PASTE_YOUR_PUBLIC_KEY_HERE' >> /data/home/qnxuser/.ssh/authorized_keys && chown -R 1000:1000 /data/home/qnxuser/.ssh && chmod 700 /data/home/qnxuser/.ssh && chmod 600 /data/home/qnxuser/.ssh/authorized_keys
+```
+
+`1000` is the user ID of `qnxuser` in this image. Check it worked:
+
+```bash
+ls -l /data/home/qnxuser/.ssh
+```
+
+The `authorized_keys` line should show the owner `qnxuser`.
+
+### 3. Describe the target once (Command Prompt)
+
+In your project folder, create an SSH settings file:
+
+```bat
+cd /d "%USERPROFILE%\Documents\qnx-hello"
+notepad qnx_ssh_config.txt
+```
+
+Paste this and save:
+
+```
+Host qnxvm
+    HostName 127.0.0.1
+    Port 2222
+    User qnxuser
+    ProxyCommand C:\Windows\System32\wsl.exe -d Ubuntu-24.04 -- nc %h %p
+    MACs hmac-sha2-256-etm@openssh.com
+    UserKnownHostsFile ~/.ssh/qnx_known_hosts
+    StrictHostKeyChecking accept-new
+```
+
+Now `qnxvm` is a short name for your QNX target. The host keys go into their own file, `qnx_known_hosts`, so your normal SSH settings are not touched.
+
+### 4. First connection, and compare the fingerprint
+
+```bat
+ssh -F qnx_ssh_config.txt qnxvm exit
+ssh-keygen -lf "%USERPROFILE%\.ssh\qnx_known_hosts"
+```
+
+```
+Warning: Permanently added '[127.0.0.1]:2222' (ED25519) to the list of known hosts.
+256 SHA256:DDCTEyX7qBADtLkbDkCFl8stk/PgalUasax+jL/E/j8 [127.0.0.1]:2222 (ED25519)
+```
+
+Now compare it with the key **on QNX**. In the QNX window, run:
+
+```bash
+ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
+```
+
+The `SHA256:...` text must be **identical** on both sides. Your value will differ from the one shown here, but it must match itself.
+
+> aside negative
+>
+> If the two fingerprints are different, stop. Delete `%USERPROFILE%\.ssh\qnx_known_hosts` and find out why before you connect again. A different key can mean you are not talking to your QNX target.
+
+If SSH reports `Connection closed` right after QNX booted, the SSH server may still be starting. Wait a minute and try again.
+
+---
+
+## Run your program on QNX
+Duration: 8:00
+
+The QSTI is x86-64, so build an x86-64 version of the same `hello.c` (Command Prompt, environment initialised as before):
+
+```bat
+cd /d "%USERPROFILE%\Documents\qnx-hello"
+qcc -V gcc_ntox86_64 -Wall -g -o build\hello_x86 src\hello.c
+echo %errorlevel%
+```
+
+```
+0
+```
+
+Copy it to QNX and run it:
+
+```bat
+scp -F qnx_ssh_config.txt build\hello_x86 qnxvm:/tmp/hello
+ssh -F qnx_ssh_config.txt qnxvm "chmod 755 /tmp/hello && /tmp/hello"
+```
+
+```
+Hello from QNX!
+Built against QNX headers, _NTO_VERSION = 800
+Running on QNX 8.0.0 (x86pc)
+```
+
+This output was printed **by QNX 8.0**. The program you compiled on Windows ran on the QNX target:
+
+- `_NTO_VERSION = 800` comes from the QNX headers at build time.
+- `Running on QNX 8.0.0` comes from `uname()` at run time, so the operating system answering is really QNX.
+- `x86pc` is how QNX names this machine type.
+
+`chmod 755` marks the file as executable on QNX. Files copied with `scp` don't always keep that permission.
 
 ---
 
@@ -469,16 +692,17 @@ Here is exactly what this codelab proved, and what it did not.
 | QNX `qcc` compiler | **Verified** | `where qcc` found it, `qcc -V` listed `gcc_ntoaarch64le`, and the compiler defined `__QNX__ 800` and `_NTO_VERSION 800` |
 | AArch64 QNX executable cross-compiled | **Verified** | `qcc -V gcc_ntoaarch64le ...` finished and `echo %errorlevel%` printed `0` |
 | ELF executable inspected | **Verified** | `readelf` showed `ELF64`, `AArch64` and the QNX loader `/usr/lib/ldqnx-64.so.2` |
-| Execution on physical QNX hardware or QEMU | **Not covered** | Not attempted in this codelab. No QNX target was used |
+| Execution on QNX 8.0 in QEMU (x86-64, part 2) | **Verified** | The program printed `Running on QNX 8.0.0 (x86pc)` on the QNX target |
+| Execution of the AArch64 build | **Not covered** | Needs an Arm QNX target such as a Raspberry Pi |
 
 ### Cross-compiling is not the same as running
 
-- **Cross-compilation** happened on your **Windows PC**. You now have a file that is built for QNX 8.0 on 64-bit Arm.
-- **Execution** happens on a **QNX target**: a board such as a Raspberry Pi, or a QNX virtual machine in QEMU. Only then does the program actually run and print `Hello from QNX!`.
+- **Cross-compilation** happened on your **Windows PC**. It produced files built for QNX 8.0: one for 64-bit Arm, one for x86-64.
+- **Execution** happens on a **QNX target**. In part 2 you ran the x86-64 build on QNX 8.0 in QEMU, and QNX itself printed the output.
 
 > aside negative
 >
-> You have **not** run the program yet, and nothing in this codelab can show that it runs correctly. A successful build and a correct ELF header prove the file was built for QNX. They do not prove it works on QNX. Only running it on a QNX target can do that.
+> A successful build and a correct ELF header prove a file was **built for** QNX. Only running it on a QNX target proves it **works on** QNX. That is why part 2 matters: it turns "it compiles" into "it runs". The AArch64 build has only been built and inspected here, not run.
 
 ---
 
@@ -494,6 +718,7 @@ You have:
 - Cross-compiled a C program and checked success with `%errorlevel%`
 - Proved the output is a QNX AArch64 executable that needs the QNX loader `/usr/lib/ldqnx-64.so.2`
 - Learned to recognise and fix the three most common Windows build errors
+- Booted QNX 8.0 in QEMU, connected from Windows with a verified host key, and ran your program on QNX
 
 ### The whole build in one place
 
@@ -503,6 +728,14 @@ cd /d "%USERPROFILE%\Documents\qnx-hello"
 qcc -V gcc_ntoaarch64le -Wall -g -o build\hello src\hello.c
 echo %errorlevel%
 aarch64-unknown-nto-qnx8.0.0-readelf -h build\hello
+```
+
+### Build and run on QNX in one place
+
+```bat
+qcc -V gcc_ntox86_64 -Wall -g -o build\hello_x86 src\hello.c
+scp -F qnx_ssh_config.txt build\hello_x86 qnxvm:/tmp/hello
+ssh -F qnx_ssh_config.txt qnxvm "chmod 755 /tmp/hello && /tmp/hello"
 ```
 
 ### Learn more
@@ -525,6 +758,7 @@ QNX FirstBuild:
 - **Explains common compiler errors** in plain English, including the spaces-in-path error and the `spawn of ... failed` / blocked-tool messages from the troubleshooting page. It always shows the original compiler message next to the explanation.
 - **Generates build evidence reports** in TXT and HTML. They record the exact command, compiler output and exit code, and keep "compiled" separate from "run on a QNX target".
 
-Like this codelab, QNX FirstBuild cross-compiles only. It does not run programs on a QNX target.
+- **Runs your build on a QNX target** over SSH, has QNX recompute the file's SHA-256 to prove it is the same file, and records the real output.
+- **Diagnoses the connection** with a Connection Doctor that checks each problem from part 2 of this codelab and never trusts a host key without your confirmation.
 
 **Repository:** https://github.com/raseenaanwar/qnxfirstbuild

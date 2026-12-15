@@ -22,6 +22,10 @@ A hung real-time system rarely crashes. Threads wait on each other forever and t
 - write a ~80-line C tool that walks `/proc` with `devctl(DCMD_PROC_TIDSTATUS)`, prints who each thread is blocked on, and reads the **owner of a contended mutex** from the stuck process
 - turn the mutex address into its **variable name** with `/proc/<pid>/pmap` and `nm`, fix both hangs and check the fix on the target
 
+### What you'll build
+
+![Wait-for graph of IPC deadlock, mutex deadlock, and CPU starvation](img/report-graph.png)
+
 ### What you'll need
 
 - A QNX Everywhere licence and QNX SDP 8.0 installed on a Linux host or WSL2 (see *Get a Free Non-Commercial QNX 8.0 License* and *Running the QSTI on QEMU using WSL*)
@@ -38,6 +42,8 @@ A hung real-time system rarely crashes. Threads wait on each other forever and t
 Duration: 8:00
 
 Each instance creates a channel, publishes `pid chid` in a file, connects to its peer, and calls `MsgSend()` **before** it ever calls `MsgReceive()`. Two instances wait for each other forever.
+
+![Message-passing deadlock cycle between ipc_cycle a and ipc_cycle b](img/ipc-cycle.png)
 
 Create `ipc_cycle.c`:
 
@@ -88,10 +94,14 @@ scp ipc_cycle root@192.168.122.50:/tmp/
 ssh root@192.168.122.50 'cd /tmp && rm -f cycle_* && ./ipc_cycle a & ./ipc_cycle b &'
 ```
 
+**You should see:** both `ipc_cycle` processes stay running in the background and never exit.
+
 ## Build a mutex deadlock
 Duration: 5:00
 
 Two threads take two mutexes in opposite order (the "ABBA" pattern):
+
+![ABBA mutex deadlock with takes_A_then_B and takes_B_then_A](img/abba-mutex.png)
 
 ```c
 #include <pthread.h>
@@ -119,6 +129,8 @@ qcc -Vgcc_ntox86_64 -Wall -o abba abba.c
 scp abba root@192.168.122.50:/tmp/ && ssh root@192.168.122.50 '/tmp/abba &'
 ```
 
+**You should see:** `/tmp/abba` launches in the background and stays alive without exiting.
+
 ## Read the hang with pidin
 Duration: 5:00
 
@@ -143,6 +155,8 @@ A thread in `REPLY` on a driver or `RECEIVE` on its own channel is normal. Only 
 
 Positive
 : This is the whole idea: build a graph "thread -> what it is blocked on" and look for cycles.
+
+**You should see:** two `ipc_cycle` rows in `SEND` pointing at each other's PID, and two `abba` threads in `MUTEX` pointing at each other's tid.
 
 ## Read thread status yourself through procfs
 Duration: 15:00
@@ -235,6 +249,8 @@ Follow the arrows: 1888277 -> 1888278 -> 1888277, and tid 2 -> tid 3 -> tid 2. B
 Negative
 : Reading another process's memory needs root (or the matching `secpol` abilities). Read only the mutex word, never write.
 
+**You should see:** two `SEND` lines forming a PID cycle and two `MUTEX` lines whose `owned by tid` values point at each other.
+
 ## Name the mutex
 Duration: 5:00
 
@@ -264,6 +280,8 @@ ntox86_64-nm abba | grep -E " [dDbB] [AB]$"
 ```
 
 `0x5397c9d008 - 0x5397c9b000 = 0x2008`: thread 3 waits for **`A`**, and thread 2 (waiting at `...010`) for **`B`**. Now the report can say "takes_B_then_A waits for A, held by takes_A_then_B".
+
+**You should see:** the subtracted hex offset matches the symbol address printed by `ntox86_64-nm` for `A` and `B`.
 
 ## Fix the hangs
 Duration: 8:00
@@ -314,8 +332,61 @@ and `pidin` shows each `ipc_fixed` with a thread in `RECEIVE` and the other in `
 Negative
 : Our first "fixed" version forgot the two `pthread_mutex_unlock()` calls. Thread 2 returned holding `A` and `B`, and thread 3 stayed `MUTEX`-blocked on a mutex owned by **a thread that no longer exists**. That is a hang with no cycle at all: check that the owner tid printed by `whoblocks` is still alive (`pidin -p <pid>`). On QNX 8.0 a normal mutex is not released when its owner exits; use `pthread_mutexattr_setrobust()` if a thread may die holding a lock.
 
+![Orphaned mutex diagram showing control_loop waiting on exited tid 3](img/orphan-mutex.png)
+
 Positive
 : `whoblocks` is a snapshot. A thread can be `SEND`-blocked for a moment on a server that is about to call `MsgReceive()`; only an edge that is still there one or two seconds later, and forms a cycle, is a hang. Also skip `SEND` edges to a process that has a thread in `RECEIVE`: it will take the message at once.
+
+**You should see:** no `SEND` cycle in `whoblocks`, and each `ipc_fixed` instance shows one thread in `RECEIVE` and one in `NANOSLEEP`.
+
+## Catch it before it runs
+Duration: 5:00
+
+You do not have to wait for a target to hang before finding lock-order bugs. Every time a function calls `pthread_mutex_lock(&Y)` while already holding mutex `X`, it adds a directed edge `X -> Y` to the program's lock-order graph. If another function acquires the same locks in reverse order (`Y -> X`), the graph contains a cycle, which means two threads can deadlock whenever their timings overlap. The same static pass can also flag any `return` statement reached while a mutex is still held, catching orphaned mutexes before the binary is ever flashed. Running a static check in CI turns a runtime deadlock into an immediate build failure.
+
+Run `hangwatch lint` on the buggy `abba.c` from earlier:
+
+```bash
+hangwatch lint abba.c
+```
+
+```
+                                 Hangwatch Lint (5 finding(s))
+┌──────────┬──────────┬────────────────────────────┬──────────────────────────────────────────┐
+│ Rule     │ Level    │ Location                   │ Message                                  │
+├──────────┼──────────┼────────────────────────────┼──────────────────────────────────────────┤
+│ HW-L002  │ ERROR    │ abba.c:6                   │ Function t1() returns while holding      │
+│          │          │                            │ mutex 'A': orphaned mutex if this thread │
+│          │          │                            │ exits here.                              │
+│ HW-L002  │ ERROR    │ abba.c:6                   │ Function t1() returns while holding      │
+│          │          │                            │ mutex 'B': orphaned mutex if this thread │
+│          │          │                            │ exits here.                              │
+│ HW-L001  │ ERROR    │ abba.c:7                   │ Lock-order inversion between A and B: A  │
+│          │          │                            │ -> B at abba.c:6 (t1) vs B -> A at       │
+│          │          │                            │ abba.c:7 (t2).                           │
+│          │          │                            │ Fix: Enforce one global lock order       │
+│          │          │                            │ across all threads: take A before B at   │
+│          │          │                            │ both call sites.                         │
+│ HW-L002  │ ERROR    │ abba.c:7                   │ Function t2() returns while holding      │
+│          │          │                            │ mutex 'B': orphaned mutex if this thread │
+│          │          │                            │ exits here.                              │
+│ HW-L002  │ ERROR    │ abba.c:7                   │ Function t2() returns while holding      │
+│          │          │                            │ mutex 'A': orphaned mutex if this thread │
+│          │          │                            │ exits here.                              │
+└──────────┴──────────┴────────────────────────────┴──────────────────────────────────────────┘
+```
+
+Now run it on the fixed `abba_fixed.c` (same lock order `A` then `B`, and both mutexes unlocked before returning):
+
+```bash
+hangwatch lint abba_fixed.c
+```
+
+```
+hangwatch lint: 0 findings (clean).
+```
+
+**You should see:** exit code `2` with `HW-L001` (and `HW-L002`) on `abba.c`, and exit code `0` (`0 findings (clean).`) on `abba_fixed.c`.
 
 ## Automate it (optional)
 Duration: 5:00
@@ -327,6 +398,14 @@ pip install git+https://github.com/4akhilch-cmd/hangwatch
 hangwatch watch --host 192.168.122.50
 hangwatch verify samples/incident_bugs samples/incident_fixed
 ```
+
+## Troubleshooting
+Duration: 3:00
+
+- **`pidin` shows nothing for `ipc_cycle` or `abba`:** the process already exited (for example, `ipc_cycle` failed to open `/tmp/cycle_*`). Re-run `rm -f /tmp/cycle_* && ./ipc_cycle a & ./ipc_cycle b &` on the target and check `pidin` again.
+- **`Permission denied` opening `/proc/<pid>/as`:** reading another process's address space requires `root` (or matching `secpol` procfs abilities). Run `/tmp/whoblocks` as `root` over SSH.
+- **`qcc: command not found`:** the SDP 8.0 environment is not loaded in your current shell. Run `source ~/qnx800/qnxsdp-env.sh` first and verify with `qcc -V`.
+- **`whoblocks` prints only the shell `REPLY` line:** the demo programs are not running or already exited before you scanned. Start `/tmp/ipc_cycle` and `/tmp/abba` again in the background, wait 2 seconds, and re-run `/tmp/whoblocks`.
 
 ## Congratulations
 Duration: 1:00

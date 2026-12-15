@@ -7,13 +7,15 @@ platforms: QEMU
 published: 2026-12-15
 featured: false
 status: published
-authors: Josue Martines
+authors: Josue Martines, Pedro Yanyachi
 feedback_link: https://github.com/qnx/codelabs/issues
 
 # Your Process Is Alive, but Its Data Is Dead
 
 ## Overview
 Duration: 3:00
+
+By [Josue Martines](https://github.com/JosMart04) and [Pedro Yanyachi](https://github.com/PedroYP)
 
 A sensor process sends a heartbeat 20 times a second. Its supervisor sees the heartbeat, decides that all is well and lets the machine run. But the sensor stopped acquiring new readings five seconds ago. It has been sending the same one ever since.
 

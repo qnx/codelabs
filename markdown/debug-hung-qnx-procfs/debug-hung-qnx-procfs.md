@@ -1,0 +1,265 @@
+id: debug-hung-qnx-procfs
+title: Find Deadlocks on QNX 8.0 with pidin and procfs
+summary: Reproduce a message-passing deadlock and a mutex deadlock in QEMU, read them with pidin, then write a small procfs scanner that finds who blocks whom, including the owner of a mutex.
+categories: Getting Started, Debugging
+tags: intermediate
+platforms: QEMU
+published: 2026-12-15
+featured: false
+status: published
+authors: Akhil Chr
+feedback_link: https://github.com/qnx/codelabs/issues
+
+# Find Deadlocks on QNX 8.0 with pidin and procfs
+
+## Overview
+Duration: 2:00
+
+A hung real-time system rarely crashes. Threads wait on each other forever and the system still answers `ping`. In this codelab you will:
+
+- build two classic hangs with `qcc` and run them on a QNX 8.0 QEMU target: a **message-passing deadlock** (`MsgSend` cycle) and a **mutex deadlock** (two locks taken in opposite order)
+- read them with `pidin`: thread states `SEND`, `REPLY`, `MUTEX` and the *Blocked* column
+- write a ~80-line C tool that walks `/proc` with `devctl(DCMD_PROC_TIDSTATUS)`, prints who each thread is blocked on, and reads the **owner of a contended mutex** from the stuck process
+
+### What you'll need
+
+- A QNX Everywhere licence and QNX SDP 8.0 installed on a Linux host or WSL2 (see *Get a Free Non-Commercial QNX 8.0 License* and *Running the QSTI on QEMU using WSL*)
+- A QEMU target made with `mkqnximage` that you can reach over SSH, for example `mkqnximage --type=qemu --arch=x86_64 --ssh-ident=$HOME/.ssh/id_ed25519.pub`
+- Basic C
+
+### What you'll learn
+
+- How QNX message passing maps to thread states: `MsgSend()` blocks in **SEND** until the server calls `MsgReceive()`, then in **REPLY** until `MsgReply()`
+- How to read thread status of any process through procfs
+- Why a cycle in the "blocked on" graph is a hang that never resolves
+
+## Build a message-passing deadlock
+Duration: 8:00
+
+Each instance creates a channel, publishes `pid chid` in a file, connects to its peer, and calls `MsgSend()` **before** it ever calls `MsgReceive()`. Two instances wait for each other forever.
+
+Create `ipc_cycle.c`:
+
+```c
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+#include <sys/neutrino.h>
+
+int main(int argc, char **argv)
+{
+    const char *me = argc > 1 ? argv[1] : "a";
+    const char *peer = strcmp(me, "a") == 0 ? "b" : "a";
+    char path[64];
+    int chid = ChannelCreate(0);
+
+    snprintf(path, sizeof path, "/tmp/cycle_%s", me);
+    FILE *f = fopen(path, "w");
+    fprintf(f, "%d %d\n", getpid(), chid);
+    fclose(f);
+
+    int pid = 0, peer_chid = 0, coid = -1;
+    snprintf(path, sizeof path, "/tmp/cycle_%s", peer);
+    while (coid == -1) {
+        f = fopen(path, "r");
+        if (f && fscanf(f, "%d %d", &pid, &peer_chid) == 2) {
+            coid = ConnectAttach(0, pid, peer_chid, _NTO_SIDE_CHANNEL, 0);
+        }
+        if (f) fclose(f);
+        sleep(1);
+    }
+    sleep(1);
+    char msg[] = "ping", reply[8];
+    MsgSend(coid, msg, sizeof msg, reply, sizeof reply);   /* BUG: nobody is receiving */
+    for (;;) {
+        rcvid_t rcvid = MsgReceive(chid, msg, sizeof msg, NULL);
+        MsgReply(rcvid, 0, "ok", 3);
+    }
+}
+```
+
+Build and copy it to the target (replace the IP with yours):
+
+```bash
+source ~/qnx800/qnxsdp-env.sh
+qcc -Vgcc_ntox86_64 -Wall -o ipc_cycle ipc_cycle.c
+scp ipc_cycle root@192.168.122.50:/tmp/
+ssh root@192.168.122.50 'cd /tmp && rm -f cycle_* && ./ipc_cycle a & ./ipc_cycle b &'
+```
+
+## Build a mutex deadlock
+Duration: 5:00
+
+Two threads take two mutexes in opposite order (the "ABBA" pattern):
+
+```c
+#include <pthread.h>
+#include <unistd.h>
+
+static pthread_mutex_t A = PTHREAD_MUTEX_INITIALIZER, B = PTHREAD_MUTEX_INITIALIZER;
+
+static void *t1(void *x) { (void)x; pthread_mutex_lock(&A); usleep(200000); pthread_mutex_lock(&B); return NULL; }
+static void *t2(void *x) { (void)x; pthread_mutex_lock(&B); usleep(200000); pthread_mutex_lock(&A); return NULL; }
+
+int main(void)
+{
+    pthread_t a, b;
+    pthread_create(&a, NULL, t1, NULL);
+    pthread_setname_np(a, "takes_A_then_B");
+    pthread_create(&b, NULL, t2, NULL);
+    pthread_setname_np(b, "takes_B_then_A");
+    pthread_join(a, NULL);
+    return 0;
+}
+```
+
+```bash
+qcc -Vgcc_ntox86_64 -Wall -o abba abba.c
+scp abba root@192.168.122.50:/tmp/ && ssh root@192.168.122.50 '/tmp/abba &'
+```
+
+## Read the hang with pidin
+Duration: 5:00
+
+```bash
+ssh root@192.168.122.50 'pidin -F "%a %b %28n %h %p %J %B" | grep -E "ipc_cycle|abba"'
+```
+
+You will see something like:
+
+```
+ 1888277   1 ./ipc_cycle      1                10r SEND     1888278
+ 1888278   1 ./ipc_cycle      1                10r SEND     1888277
+ 1888279   1 ./abba           1                10r JOIN     2
+ 1888279   2 ./abba           takes_A_then_B   10r MUTEX    (0x4507044010) 1888279-03 #0
+ 1888279   3 ./abba           takes_B_then_A   10r MUTEX    (0x4507044008) 1888279-02 #0
+```
+
+- `SEND` + a pid: the thread called `MsgSend()` and that process has not received it. Each `ipc_cycle` is blocked on the other: a **cycle**.
+- `MUTEX` + `(address) pid-tid`: the thread waits for the mutex at that address, owned by that thread. Thread 2 waits for thread 3 and thread 3 for thread 2: another cycle.
+
+A thread in `REPLY` on a driver or `RECEIVE` on its own channel is normal. Only a **cycle** never resolves.
+
+Positive
+: This is the whole idea: build a graph "thread -> what it is blocked on" and look for cycles.
+
+## Read thread status yourself through procfs
+Duration: 15:00
+
+Every process has `/proc/<pid>/ctl`. `devctl(fd, DCMD_PROC_TIDSTATUS, ...)` returns a `procfs_status` (`debug_thread_t`) for the thread whose `tid` you set, or the next one after it. It contains the state, priority, and a `blocked` union. For `SEND`/`REPLY`, `blocked.connect.pid` is the process you are waiting on. For `MUTEX`, `blocked.sync.sync` is the address of the mutex in that process.
+
+A mutex's `sync_t` holds its owner. Read it from the process's address space at `/proc/<pid>/as`. On QNX 8.0 the low 16 bits of `__owner` are the owner's thread id; the top bit means "someone is waiting".
+
+Create `whoblocks.c`:
+
+```c
+#include <dirent.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include <devctl.h>
+#include <sys/neutrino.h>
+#include <sys/procfs.h>
+#include <sys/states.h>
+
+static int mutex_owner(int pid, uint64_t addr)
+{
+    char path[64];
+    sync_t s;
+    snprintf(path, sizeof path, "/proc/%d/as", pid);
+    int fd = open(path, O_RDONLY);
+    if (fd < 0) return -1;
+    ssize_t n = pread(fd, &s, sizeof s, (off_t)addr);
+    close(fd);
+    return n == (ssize_t)sizeof s ? (int)(s.__owner & 0xffff) : -1;
+}
+
+static void scan(int pid)
+{
+    char path[64];
+    snprintf(path, sizeof path, "/proc/%d/ctl", pid);
+    int fd = open(path, O_RDONLY);
+    if (fd < 0) return;
+    procfs_status st;
+    memset(&st, 0, sizeof st);
+    st.tid = 1;
+    while (devctl(fd, DCMD_PROC_TIDSTATUS, &st, sizeof st, NULL) == EOK) {
+        if (st.state == STATE_SEND || st.state == STATE_REPLY) {
+            printf("%d/%d %s -> pid %d (blocked %llu ms)\n", pid, (int)st.tid,
+                   st.state == STATE_SEND ? "SEND" : "REPLY", st.blocked.connect.pid,
+                   (unsigned long long)(st.nsec_since_block / 1000000));
+        } else if (st.state == STATE_MUTEX) {
+            uint64_t addr = (uint64_t)st.blocked.sync.sync;
+            printf("%d/%d MUTEX %#llx owned by tid %d\n", pid, (int)st.tid,
+                   (unsigned long long)addr, mutex_owner(pid, addr));
+        }
+        st.tid++;
+    }
+    close(fd);
+}
+
+int main(void)
+{
+    DIR *d = opendir("/proc");
+    struct dirent *e;
+    while ((e = readdir(d)) != NULL) {
+        int pid = atoi(e->d_name);
+        if (pid > 0) scan(pid);
+    }
+    closedir(d);
+    return 0;
+}
+```
+
+Build and run it as root on the target:
+
+```bash
+qcc -Vgcc_ntox86_64 -Wall -o whoblocks whoblocks.c
+scp whoblocks root@192.168.122.50:/tmp/ && ssh root@192.168.122.50 /tmp/whoblocks
+```
+
+```
+57351/1 REPLY -> pid 49157 (blocked 1247069 ms)
+1888277/1 SEND -> pid 1888278 (blocked 3013 ms)
+1888278/1 SEND -> pid 1888277 (blocked 4013 ms)
+1888279/2 MUTEX 0x4507044010 owned by tid 3
+1888279/3 MUTEX 0x4507044008 owned by tid 2
+```
+
+Follow the arrows: 1888277 -> 1888278 -> 1888277, and tid 2 -> tid 3 -> tid 2. Both are cycles. The first line (the console shell `REPLY`-blocked on the serial driver for 20 minutes) is normal: it waits for keyboard input and is not part of a cycle.
+
+Negative
+: Reading another process's memory needs root (or the matching `secpol` abilities). Read only the mutex word, never write.
+
+## Fix the hangs
+Duration: 5:00
+
+- **IPC cycle:** serve the channel before you send. Start a thread that loops on `MsgReceive()`/`MsgReply()`, or design a strict client -> server direction so no two processes send to each other. For a bounded wait, set `TimerTimeout()` with `_NTO_TIMEOUT_SEND | _NTO_TIMEOUT_REPLY` before `MsgSend()`.
+- **ABBA mutex:** use one global lock order (always `A` then `B`), or `pthread_mutex_timedlock()` with back-off.
+
+Rebuild, rerun, and `whoblocks` shows no cycles.
+
+## Automate it (optional)
+Duration: 5:00
+
+[Hangwatch](https://github.com/4akhilch-cmd/hangwatch) packages this idea as an on-target resource manager (`hangwatchd`, `cat /dev/hangwatch`) plus a host CLI that watches the target over SSH, freezes an incident bundle when a cycle persists, and verifies the fix:
+
+```bash
+pip install git+https://github.com/4akhilch-cmd/hangwatch
+hangwatch watch --host 192.168.122.50
+hangwatch verify samples/incident_bugs samples/incident_fixed
+```
+
+## Congratulations
+Duration: 1:00
+
+You reproduced two classic QNX hangs, read them with `pidin`, and wrote a procfs tool that finds who blocks whom, including the owner of a mutex.
+
+### Further reading
+
+- QNX 8.0 docs: *Message passing* in the System Architecture guide
+- `procfs` and `devctl()` in the QNX 8.0 Programmer's Guide (`DCMD_PROC_TIDSTATUS`, `debug_thread_t`)
+- `pidin` in the Utilities Reference

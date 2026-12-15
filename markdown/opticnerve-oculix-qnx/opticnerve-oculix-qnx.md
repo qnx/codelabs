@@ -50,7 +50,7 @@ The parts list below says where to get each item. The next step, **Get the tools
 | Power supply | 27 W USB-C | [Raspberry Pi 27W USB-C Power Supply](https://www.raspberrypi.com/products/27w-power-supply/) |
 | microSD card | 16 GB or larger (the image is 12.6 GB) | any brand |
 | HDMI monitor and cable | 1920 x 1080 monitor; the Pi 5 has micro-HDMI ports | [Micro HDMI to HDMI cable](https://www.raspberrypi.com/products/micro-hdmi-to-standard-hdmi-a-cable/) |
-| USB keyboard and mouse | for the Pi's own desktop; the mouse is also part of one workaround in [Known Issues And Workarounds](#9) | any |
+| USB keyboard and mouse | for the Pi's own desktop; the mouse is also part of one workaround in [Known Issues And Workarounds](#11) | any |
 | A laptop or desktop | Windows 11, which also builds the agent with the QNX SDP | |
 | A microSD card reader | to write the image | any |
 
@@ -229,11 +229,14 @@ Duration: 30:00
 ## Build the agent
 Duration: 5:00
 
-1. Open a terminal on your Windows build host and set the SDP environment by running `qnxsdp-env.bat` from your SDP folder. Check that `qcc` is on your `PATH`:
+1. In Git Bash, in the repository's folder, set the SDP environment with the SDP's `qnxsdp-env.sh` (use your own SDP folder; `qnxsdp-env.bat` is for a Windows command prompt and does not set Git Bash's environment). Do this in each new Git Bash window you build in. Check that `qcc` is on your `PATH`:
 
     ```bash
+    source ~/qnx800/qnxsdp-env.sh
     qcc -V
     ```
+
+    `qcc -V` lists the compilers it has, among them `gcc_ntoaarch64le`, the one for the Pi.
 
 2. Build for the Pi 5:
 
@@ -373,6 +376,67 @@ Between steps, the test doesn't sleep. It asks the agent on the Pi to wait until
 ```
      opticnerve wait: quiet 41 (0.3 s)
 ```
+
+---
+
+## Record a test in the OculiX IDE
+Duration: 10:00
+
+The demo video's test was written in the OculiX IDE: you capture pictures of the Pi's screen from a viewer, and OculiX finds them again when the test runs. Here you record a short test of the demo panel and play it back.
+
+1. Start the demo panel again if it has closed (step 1 of the last section), and set the IDE jar's path from step 5 of "Set up the laptop":
+
+    ```bash
+    export IDE="$HOME/Downloads/oculixide-5.0.0-qtb11-complete-win-sha256-876e355ae347.jar"   # or -lux, -mac
+    ```
+
+2. Switch off the pointer arrow the agent draws for viewers, so that it doesn't end up in your captures:
+
+    ```bash
+    python host/tools/opticnerve_deploy.py pointer off
+    ```
+
+3. Copy the template test, and start the IDE from the same Git Bash, so that it has `ON_HOST` and `ON_VNC_PASSWORD`. `-Dsun.java2d.uiScale=1` keeps it, and the viewer it opens, at 100 % scale, so that your captures match the Pi's pixels even when Windows scales the display:
+
+    ```bash
+    cp -r host/ide-tests/Template.sikuli MyFirst.sikuli
+    mv MyFirst.sikuli/Template.py MyFirst.sikuli/MyFirst.py
+    java -Dsun.java2d.uiScale=1 -jar "$IDE" &
+    ```
+
+    The IDE opens on its welcome page, with a menu bar down its left side (**File**, **Edit**, **Run**, **View**, **Tools**, **VNC**).
+4. Open a viewer on the Pi from the IDE: **VNC > Configure viewer...**, then **Add**. Give it a **Name** (`Pi`), set **VNC host** to your Pi's address and **VNC port** to `5901`, leave **Password** empty (the viewer asks for it), and click **Open viewer**. Type your VNC password. The viewer shows the demo panel. Next time, **VNC > Open Pi** opens it straight away.
+5. Open the test: **Open script** on the welcome page (Ctrl+O), and choose the `MyFirst.sikuli` folder.
+6. Record the test. In the viewer, click **+1** three times so that the counter shows 3. Then, in the IDE, replace the line `pass` with these lines, capturing each picture where the line has `<capture>`: put the cursor there, choose **Tools > Capture** (Ctrl+Shift+2), and drag a box around that part of the viewer.
+
+    ```python
+    reset = <capture: the RESET button>
+    plus = <capture: the +1 button>
+    three = <capture: the counter showing 3>
+    click_on(reset)
+    for i in range(3):
+        click_on(plus)
+    check("the counter shows 3", vnc.exists(three, 5) is not None)
+    click_on(reset)
+    ```
+
+    One capture per line: the IDE names each picture after the word before the `=` (`reset.png` and so on).
+7. Click **RESET** in the viewer, save (**File > Save**, Ctrl+S), take your hand off the viewer's mouse, and choose **Run > Run** (Ctrl+R). The pointer moves on the Pi's screen as a hand would: RESET, +1 three times, RESET. The IDE's message area ends with:
+
+    ```console
+    PASS the counter shows 3
+    ALL PASSED
+    ```
+
+8. Close the viewer and the IDE, then play the test back from Git Bash, without the IDE open (run one OculiX at a time on a desktop):
+
+    ```bash
+    java -jar "$IDE" -r MyFirst.sikuli
+    ```
+
+9. Switch the pointer arrow back on: `python host/tools/opticnerve_deploy.py pointer on`.
+
+The tests of the demo video are in `host/ide-tests/` (`PowerBoost.sikuli`, `RaceTest.sikuli`); its [README](https://github.com/davidyoung8196504567-sudo/OpticNerve/blob/main/host/ide-tests/README.md) has the rules we write IDE tests by.
 
 ---
 
@@ -517,7 +581,7 @@ Two power panels show it: one on the Pi's screen, one on your laptop. Each can h
     cd ..
     ```
 
-    This gives you four programs in `dvfs/build/aarch64le/`:
+    This gives you five programs in `dvfs/build/aarch64le/`:
 
     | Program | What it is |
     |---|---|
@@ -525,6 +589,7 @@ Two power panels show it: one on the Pi's screen, one on your laptop. Each can h
     | `dvfs_hold` | A client: read the manager's status, hold a level, and serve the laptop's panel |
     | `power_panel` | The power panel for the Pi's screen |
     | `dvfs_core_test` | The tests of the manager's policy |
+    | `race_panel` | The CPU race of the demo video; the install below leaves it out (see `dvfs/README.md`) |
 
 2. Install it on the Pi:
 

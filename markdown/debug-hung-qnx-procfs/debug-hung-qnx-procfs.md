@@ -351,29 +351,31 @@ hangwatch lint abba.c
 ```
 
 ```
-                                 Hangwatch Lint (5 finding(s))
-┌──────────┬──────────┬────────────────────────────┬──────────────────────────────────────────┐
-│ Rule     │ Level    │ Location                   │ Message                                  │
-├──────────┼──────────┼────────────────────────────┼──────────────────────────────────────────┤
-│ HW-L002  │ ERROR    │ abba.c:6                   │ Function t1() returns while holding      │
-│          │          │                            │ mutex 'A': orphaned mutex if this thread │
-│          │          │                            │ exits here.                              │
-│ HW-L002  │ ERROR    │ abba.c:6                   │ Function t1() returns while holding      │
-│          │          │                            │ mutex 'B': orphaned mutex if this thread │
-│          │          │                            │ exits here.                              │
-│ HW-L001  │ ERROR    │ abba.c:7                   │ Lock-order inversion between A and B: A  │
-│          │          │                            │ -> B at abba.c:6 (t1) vs B -> A at       │
-│          │          │                            │ abba.c:7 (t2).                           │
-│          │          │                            │ Fix: Enforce one global lock order       │
-│          │          │                            │ across all threads: take A before B at   │
-│          │          │                            │ both call sites.                         │
-│ HW-L002  │ ERROR    │ abba.c:7                   │ Function t2() returns while holding      │
-│          │          │                            │ mutex 'B': orphaned mutex if this thread │
-│          │          │                            │ exits here.                              │
-│ HW-L002  │ ERROR    │ abba.c:7                   │ Function t2() returns while holding      │
-│          │          │                            │ mutex 'A': orphaned mutex if this thread │
-│          │          │                            │ exits here.                              │
-└──────────┴──────────┴────────────────────────────┴──────────────────────────────────────────┘
+                                   Hangwatch Lint (3 finding(s))                                   
++-------------------------------------------------------------------------------------------------+
+| Rule     | Level    | Location                   | Message                                      |
+|----------+----------+----------------------------+----------------------------------------------|
+| HW-L002  | ERROR    | abba.c:6                   | Function t1() returns while holding mutexes  |
+|          |          |                            | 'A', 'B': orphaned mutex if this thread      |
+|          |          |                            | exits here.                                  |
+|          |          |                            | Fix: Unlock 'A', 'B' before returning (e.g.  |
+|          |          |                            | jump to a shared cleanup label), or use      |
+|          |          |                            | pthread_mutexattr_setrobust() if a thread    |
+|          |          |                            | may exit unexpectedly while holding a lock.  |
+| HW-L001  | ERROR    | abba.c:7                   | Lock-order inversion between A and B: A -> B |
+|          |          |                            | at abba.c:6 (t1) vs B -> A at |
+|          |          |                            | abba.c:7 (t2).                |
+|          |          |                            | Fix: Enforce one global lock order across    |
+|          |          |                            | all threads: take A before B at both call    |
+|          |          |                            | sites.                                       |
+| HW-L002  | ERROR    | abba.c:7                   | Function t2() returns while holding mutexes  |
+|          |          |                            | 'B', 'A': orphaned mutex if this thread      |
+|          |          |                            | exits here.                                  |
+|          |          |                            | Fix: Unlock 'B', 'A' before returning (e.g.  |
+|          |          |                            | jump to a shared cleanup label), or use      |
+|          |          |                            | pthread_mutexattr_setrobust() if a thread    |
+|          |          |                            | may exit unexpectedly while holding a lock.  |
++-------------------------------------------------------------------------------------------------+
 ```
 
 Now run it on the fixed `abba_fixed.c` (same lock order `A` then `B`, and both mutexes unlocked before returning):
@@ -386,7 +388,7 @@ hangwatch lint abba_fixed.c
 hangwatch lint: 0 findings (clean).
 ```
 
-**You should see:** exit code `2` with `HW-L001` (and `HW-L002`) on `abba.c`, and exit code `0` (`0 findings (clean).`) on `abba_fixed.c`.
+**You should see:** exit code `2` with `HW-L001` (the lock-order cycle) and one `HW-L002` per thread function (each returns while still holding both locks) on `abba.c`, and exit code `0` (`0 findings (clean).`) on `abba_fixed.c`.
 
 ## Automate it (optional)
 Duration: 5:00

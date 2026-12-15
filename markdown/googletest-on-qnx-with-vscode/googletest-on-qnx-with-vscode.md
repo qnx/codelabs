@@ -111,7 +111,7 @@ The target gets its address from QEMU's built-in DHCP server, and port 2222 on y
 
 ### Check it
 
-The target needs a few seconds to boot. If your host has no KVM (no writable `/dev/kvm`, as in some WSL setups), the script starts QEMU without hardware acceleration and the boot takes longer; if the loop ends before SSH answers, run it again. This loop tries SSH every 2 seconds, for up to a minute:
+The target needs a few seconds to boot. If your host has no KVM (no writable `/dev/kvm`, as in some WSL setups), the script starts QEMU without hardware acceleration and the boot takes longer; if the loop ends before SSH answers, run it again. This loop tries SSH up to 30 times, 2 seconds apart:
 
 ```bash
 for i in $(seq 30); do

@@ -144,7 +144,7 @@ Duration: 30:00
 
 ### Set up the laptop
 
-1. Install the QNX Software Center and the QNX SDP 8.0 with your license, following [Install the QNX SDP](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.qnxsdp.quickstart/topic/install_host.html).
+1. Install the QNX Software Center and the QNX SDP 8.0 with your license, following [Install the QNX SDP](https://www.qnx.com/developers/docs/8.0/com.qnx.doc.qnxsdp.quickstart/topic/install_host.html). On a Mac you can skip the SDP: it has no macOS version, so you'll use our prebuilt programs instead (see **Build the agent**).
 2. Install Git (with Git Bash on Windows), Python 3 and Java 17 or newer from the links in the parts list. Open Git Bash (or a terminal on Linux or macOS) and check them.
 
     Run these checks, and every command from here on unless a step says otherwise, **on the laptop**, not on the Pi. If your terminal is still logged in to the Pi from the last step, its prompt shows `qnxuser@qnxpi`: type `exit` first, so that the prompt shows your laptop's name again.
@@ -267,6 +267,17 @@ Duration: 5:00
     | `demo_panel` | A small instrument panel to test against |
 
     Everything builds with `-std=c11 -Wall -Wextra -Werror`.
+
+> aside positive
+>
+> **On a Mac, or without the SDP:** use the same programs, prebuilt, from the release [agent-0.1.1](https://github.com/davidyoung8196504567-sudo/OpticNerve/releases/tag/agent-0.1.1). Download its three files into the repository's folder, check them, and unpack:
+>
+> ```bash
+> shasum -a 256 -c SHA256SUMS     # sha256sum -c SHA256SUMS on Linux and Git Bash
+> tar -xzf opticnerve-0.1.1-pi5-aarch64le.tar.gz
+> ```
+>
+> This gives you `agent/build/aarch64le/` as the build would, and `dvfs/build/aarch64le/` for **Going further: let the Pi 5 run at up to 2400 MHz** (skip the `make` there too). Everything else in this codelab is the same.
 
 ### What's QNX-specific in there
 

@@ -17,7 +17,7 @@ Duration: 3:00
 
 QNX SDP 8.0 offers GoogleTest as a package. Host-side tests are fine for portable logic, but the real behaviour of channels, pulses, `MsgSend()` and slog2 only exists **on QNX**. To test those parts, the test program has to run on a QNX target.
 
-In this codelab you test a small thermostat controller. It has control logic that logs to slog2 and a server that takes temperature readings over native message passing. One of its tests fails because of a real bug, and you will find the bug from the slog2 lines of that one test.
+In this codelab you test a small thermostat controller. It has control logic that logs to slog2 and a server that takes temperature readings over native message passing. One of its tests fails because of a bug planted in the sample, and you will find the bug from the slog2 lines of that one test.
 
 You go through the workflow twice. First by hand, so you know each step: cross-build, copy, run on the target, read the result, read the logs. Then from the VS Code Test Explorer, where the same steps happen when you press Run.
 

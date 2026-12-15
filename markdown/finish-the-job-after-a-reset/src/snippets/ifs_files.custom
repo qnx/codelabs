@@ -1,0 +1,6 @@
+count=bin/count
+ham=${QNX_TARGET}/x86_64/usr/sbin/ham
+slm=${QNX_TARGET}/x86_64/usr/sbin/slm
+libham.so.2=${QNX_TARGET}/x86_64/usr/lib/libham.so.2
+libexpat.so.2=${QNX_TARGET}/x86_64/usr/lib/libexpat.so.2
+slm-count.xml=slm-count.xml

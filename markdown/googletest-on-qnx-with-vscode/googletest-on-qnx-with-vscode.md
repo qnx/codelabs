@@ -23,7 +23,7 @@ You go through the workflow twice. First by hand, so you know each step: cross-b
 
 ### What you'll learn
 
-- How to install GoogleTest for QNX SDP 8.0 and link against it (there are three traps when linking)
+- How to install GoogleTest for QNX SDP 8.0 and build against it (there are three traps when building)
 - How to start a `mkqnximage` QNX 8.0 image in QEMU without a network bridge and without `sudo`
 - How to test a QNX message-passing server inside one test process
 - How to read the slog2 lines of exactly one test
@@ -85,6 +85,7 @@ Duration: 7:00
 
 ```bash
 source ~/qnx800/qnxsdp-env.sh
+mkdir -p ~/.ssh
 test -f ~/.ssh/id_ed25519 || ssh-keygen -q -t ed25519 -N '' -f ~/.ssh/id_ed25519
 mkdir -p ~/qnx-target
 cd ~/qnx-target
@@ -318,6 +319,9 @@ Expected equality of these values:
 [  PASSED  ] 4 tests.
 [  FAILED  ] 1 test, listed below:
 [  FAILED  ] ThermostatTest.HeaterStaysOnInsideBand
+
+ 1 FAILED TEST
+  YOU HAVE 1 DISABLED TEST
 ```
 
 Four tests pass on QNX, among them the two that use message passing. One fails: at 20 °C, inside the band, the heater went off.
@@ -354,7 +358,7 @@ ssh qnxtarget ls /dev/shmem/slogger2/
 thermostat.1036309
 ```
 
-The number at the end is the process ID. GoogleTest normally runs all tests in one process, so their lines share one buffer set. But if each test runs in its own process, each test gets its own buffer set (the sample registers one buffer set, `thermostat`, so every test process writes its lines to its own file, `thermostat.` followed by its process ID), and the question "which lines belong to this test" has an exact answer. The file stays readable after the process exits, until slogger2 reuses that memory, which is long enough to read it right away. GoogleTest can run a single test with `--gtest_filter`. Put it together in one command on the target:
+The number at the end is the process ID. GoogleTest normally runs all tests in one process, so their lines share one buffer set. But if each test runs in its own process, each test gets its own buffer set, and the question "which lines belong to this test" has an exact answer. The sample registers one buffer set, `thermostat`, so every test process writes its lines to its own file: `thermostat.` followed by its process ID. The file stays readable after the process exits, until slogger2 reuses that memory, which is long enough to read it right away. GoogleTest can run a single test with `--gtest_filter`. Put it together in one command on the target:
 
 ```bash
 ssh qnxtarget 'cd /data/tests
